@@ -40,7 +40,23 @@ Our first task involved setting up a spectrum analyzer using GNU Radio and Pluto
 
 ### Experimental Results
 
-*Screenshots of the GNU Radio flowgraph and waterfall display will be added here.*
+We tested our spectrum analyzer using RF remote controls, including car keys and garage door remotes.
+
+During the experiments, we observed:
+
+- RF signals appearing in the spectrum when pressing the remote control buttons.
+- Different remote controls transmitting at different frequencies.
+- Changes in the waterfall display corresponding to the detected transmissions.
+
+These experiments allowed us to observe real RF signals and understand how the spectrum analyzer and waterfall display can be used to identify transmissions.
+
+**Screenshots:** To be added.
+
+### Observations
+
+We noticed that adjusting the center frequency was necessary to detect signals from different remote controls.
+
+The waterfall display was particularly useful for visualizing the transmissions and observing their behavior over time.
 
 ---
 
