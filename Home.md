@@ -73,7 +73,7 @@ The main objective is to explore the receiver architecture and understand the di
 
 **Initial objectives:**
 
-- Study the receiver architecture and reference implementation.
+- Study the receiver architecture and the reference implementation (currently an interim choice, see the status note below).
 - Set up the required GNU Radio environment.
 - Explore packet detection and synchronization.
 - Investigate autocorrelation, window size and detection thresholds.
@@ -81,17 +81,19 @@ The main objective is to explore the receiver architecture and understand the di
 
 The first implementation and testing results will be added as the project progresses.
 
-### IEEE 802.11a Receiver — First Over-the-Air Results
+### IEEE 802.11a Receiver — First Over-the-Air Results (Interim Receiver)
 
-**What is and isn't our work:** the receiver is not our implementation. It is [gr-ieee802-11](https://github.com/bastibl/gr-ieee802-11) by Bastian Bloessl and contributors, with helper blocks from [gr-foo](https://github.com/bastibl/gr-foo), both licensed under the GPL v3 and described in the reference article (Bloessl et al., SRIF '13). Our starting point, `wifi_rx_pluto.grc`, is that project's `wifi_rx.grc` adapted to the ADALM-Pluto. The changes are listed in the repository's README.
+**Status: interim receiver, not a final decision.** We are using `gr-ieee802-11` temporarily to move the project forward. We have not confirmed with the lecturers whether a receiver will be provided or which one we should use. We will later decide whether to keep this receiver permanently or replace it, and will record that decision here. The results below apply only to this receiver.
 
-![Receiver running on the Pluto on channel 100](images/wifi-rx-pluto-ch100.png)
+**What is and isn't our work:** the interim receiver is not our implementation. It is [gr-ieee802-11](https://github.com/bastibl/gr-ieee802-11) by Bastian Bloessl and contributors, with helper blocks from [gr-foo](https://github.com/bastibl/gr-foo), both licensed under the GPL v3 and described in the reference article (Bloessl et al., SRIF '13). Our starting point, `wifi_rx_pluto.grc`, is that project's `wifi_rx.grc` adapted to the ADALM-Pluto. The changes are listed in the repository's README.
 
-*The receiver running on the ADALM-Pluto on channel 100 (5500 MHz), with a 20 MHz sample rate, RF gain 50 and LS channel estimation. Top: normalised autocorrelation, here with no frame in the 50 µs shown. Bottom: equalised constellation.*
+![Interim receiver running on the Pluto on channel 100](images/wifi-rx-pluto-ch100.png)
+
+*The interim receiver running on the ADALM-Pluto on channel 100 (5500 MHz), with a 20 MHz sample rate, RF gain 50 and LS channel estimation. Top: normalised autocorrelation, here with no frame in the 50 µs shown. Bottom: equalised constellation.*
 
 In the constellation, most points form two clusters around ±1, as expected for BPSK. The scattered points sit near ±0.32 and ±0.95, where 16-QAM levels would fall. Our saved capture below contains many 24 Mbps (16-QAM 1/2) frames, which may explain them, but we have not verified this.
 
-**Decoded frames:** a capture written by the receiver during our run contained 1,917 frames in 119 seconds, read afterwards with `tshark`:
+**Decoded frames:** a capture written by the interim receiver during our run contained 1,917 frames in 119 seconds, read afterwards with `tshark`:
 
 | Frame type | Count |
 | --- | --- |
@@ -106,11 +108,11 @@ In the constellation, most points form two clusters around ±1, as expected for 
 | QoS Data | 9 |
 | Action | 5 |
 
-**Real-time Wireshark:** Claude Code tested this by streaming the receiver's output through a named pipe into `tshark` and a windowless Wireshark. All 421 frames shown by the receiver reached `tshark` in a 20-second test, with a median delay of about 7 ms. We then ran the receiver with Wireshark capturing live from the pipe, and saved the result (below).
+**Real-time Wireshark:** Claude Code tested this by streaming the interim receiver's output through a named pipe into `tshark` and a windowless Wireshark. All 421 frames shown by the interim receiver reached `tshark` in a 20-second test, with a median delay of about 7 ms. We then ran the interim receiver with Wireshark capturing live from the pipe, and saved the result (below).
 
 **Limitation:** we measured a sustained rate of about 6.5 Msps from our Pluto over USB, against the 20 Msps a Wi-Fi channel needs. The console shows overflows, and frames that fall in the gaps between sample buffers are lost, so these counts are only part of the traffic on the channel.
 
-**Saved Wireshark capture:** [`captures/wifi-rx-pluto-2026-11-03.pcapng`](https://github.com/ninth-n/DigCom/blob/main/captures/wifi-rx-pluto-2026-11-03.pcapng) can be opened in Wireshark. It holds 1,853 frames over 75 seconds, captured live from the receiver through the pipe.
+**Saved Wireshark capture:** [`captures/wifi-rx-pluto-2026-11-03.pcapng`](https://github.com/ninth-n/DigCom/blob/main/captures/wifi-rx-pluto-2026-11-03.pcapng) can be opened in Wireshark. It holds 1,853 frames over 75 seconds, captured live from the interim receiver through the pipe.
 
 | Frame type | Count |
 | --- | --- |
@@ -146,7 +148,8 @@ Notes on reading this file:
 - [ ] Review the main project requirements.
 - [ ] Define the initial architecture.
 - [ ] Divide tasks between group members.
-- [ ] Explore the reference implementation.
+- [ ] Explore the reference implementation (interim choice).
+- [ ] Decide whether to keep the interim receiver permanently or replace it.
 - [ ] Start implementing and testing the next components.
 
 ---
@@ -165,21 +168,22 @@ Notes on reading this file:
 
 ### Week of 02/11/2026
 
-**Current status:** The reference receiver is running on the Pluto and decoding frames over the air. Parameter experiments have not started.
+**Current status:** An interim receiver, based on the reference implementation, is running on the Pluto and decoding frames over the air. Whether to keep or replace it is not yet decided. Parameter experiments have not started.
 
 **Done so far:**
 
 - Added the spectrum analyzer and waterfall screenshots to the Wiki, and replaced the old flowgraphs in the repository with the current version.
 - Reviewed the project guide, grading criteria and reference article.
-- Installed the `maint-3.10` branches of `gr-ieee802-11` and `gr-foo` on GNU Radio 3.10.12 as the starting point for the 802.11a receiver.
+- Installed the `maint-3.10` branches of `gr-ieee802-11` and `gr-foo` on GNU Radio 3.10.12 as a temporary starting point for the 802.11a receiver, pending a decision to keep or replace it.
 - Tested the installation by running the `wifi_loopback` flowgraph, which needs no radio hardware.
-- Adapted the receiver to the Pluto, and decoded frames over the air. Claude Code tested streaming the frames into Wireshark in real time.
+- Adapted the interim receiver to the Pluto, and decoded frames over the air. Claude Code tested streaming the frames into Wireshark in real time.
 - Added the third-party modules to the repository as submodules, with credits.
 
 **Planned work:**
 
 - Confirm the project scope and requirements with the lecturer.
 - Examine the reference implementation and its dependencies.
+- Ask the lecturers whether a receiver will be provided, then decide whether to keep or replace the interim one.
 - Begin exploring the packet synchronization stages.
 
 **Next milestone:** Run the threshold, window and gain experiments and document the results.
@@ -194,6 +198,6 @@ As required by the course guidelines, we declare our use of AI tools.
 
 | Tool | How it was used |
 | --- | --- |
-| Claude Code (Claude Opus 5.5) | Reading and summarising the course files; identifying and installing the receiver's dependencies; diagnosing setup problems; generating the Pluto flowgraph (`wifi_rx_pluto.grc`); running and analysing tests (Pluto throughput, real-time Wireshark, frame counts); drafting and editing Wiki and README text; committing and pushing Wiki and repository changes |
+| Claude Code (Claude Opus 5.5) | Reading and summarising the course files; identifying and installing the interim receiver's dependencies; diagnosing setup problems; generating the Pluto flowgraph (`wifi_rx_pluto.grc`); running and analysing tests (Pluto throughput, real-time Wireshark, frame counts); drafting and editing Wiki and README text; committing and pushing Wiki and repository changes |
 
 *This section will be updated whenever AI tools are used for further work.*
