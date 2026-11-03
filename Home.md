@@ -35,8 +35,7 @@ Our first task involved setting up a spectrum analyzer using GNU Radio and Pluto
 
 **GNU Radio files:**
 
-- `Spectrum Analyzer.grc` — Initial version.
-- `spectrum_analyser_pluto.grc` — Updated PlutoSDR configuration.
+- `Spectrum Analyzer.grc` — Spectrum analyzer flowgraph using the PlutoSDR source and a QT GUI Sink. Earlier versions are in the repository's Git history.
 
 ### Experimental Results
 
@@ -66,6 +65,22 @@ We noticed that adjusting the center frequency was necessary to detect signals f
 
 The waterfall display was particularly useful for visualizing the transmissions and observing their behavior over time.
 
+### IEEE 802.11a Receiver — Proposed Project
+
+Following the initial SDR experiments with the spectrum analyzer, our next project will focus on the development and analysis of an IEEE 802.11a receiver using GNU Radio.
+
+The main objective is to explore the receiver architecture and understand the different processing stages involved in receiving and decoding OFDM signals.
+
+**Initial objectives:**
+
+- Study the receiver architecture and reference implementation.
+- Set up the required GNU Radio environment.
+- Explore packet detection and synchronization.
+- Investigate autocorrelation, window size and detection thresholds.
+- Perform experiments and document the results.
+
+The first implementation and testing results will be added as the project progresses.
+
 ---
 
 ## Next Steps
@@ -86,4 +101,39 @@ The waterfall display was particularly useful for visualizing the transmissions 
 - Reviewed the existing GNU Radio flowgraphs.
 - Preparing the next development stage.
 
+### Week of 26/10/2026
+
+- No classes and no project work this week.
+
+### Week of 02/11/2026
+
+**Current status:** Preparation for the IEEE 802.11a receiver project.
+
+**Done so far:**
+
+- Added the spectrum analyzer and waterfall screenshots to the Wiki, and replaced the old flowgraphs in the repository with the current version.
+- Reviewed the project guide, grading criteria and reference article.
+- Installed the `maint-3.10` branches of `gr-ieee802-11` and `gr-foo` on GNU Radio 3.10.12 as the starting point for the 802.11a receiver. The installation has not yet been tested by running a flowgraph.
+
+**Planned work:**
+
+- Confirm the project scope and requirements with the lecturer.
+- Examine the reference implementation and its dependencies.
+- Attempt to execute the receiver in GNU Radio.
+- Begin exploring the packet synchronization stages.
+
+**Next milestone:** Obtain initial experimental results and document the receiver setup, tests and observations.
+
 *This section will be updated as the project progresses.*
+
+---
+
+## AI Usage
+
+As required by the course guidelines, we declare our use of AI tools.
+
+| Tool | How it was used |
+| --- | --- |
+| Claude Code (Claude Opus 5.5) | Reading and summarising the course files; identifying and installing the receiver's dependencies; diagnosing setup problems; drafting and editing Wiki text; committing and pushing Wiki and repository changes |
+
+*This section will be updated whenever AI tools are used for further work.*
