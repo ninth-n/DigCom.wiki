@@ -146,7 +146,7 @@ In the constellation, most points form two clusters around ±1, as expected for 
 - Reviewed the project guide, grading criteria and reference article.
 - Installed the `maint-3.10` branches of `gr-ieee802-11` and `gr-foo` on GNU Radio 3.10.12 as the starting point for the 802.11a receiver.
 - Tested the installation by running the `wifi_loopback` flowgraph, which needs no radio hardware.
-- Adapted the receiver to the Pluto, decoded frames over the air, and viewed them in Wireshark in real time.
+- Adapted the receiver to the Pluto, decoded frames over the air, and tested streaming them into Wireshark in real time.
 - Added the third-party modules to the repository as submodules, with credits.
 
 **Planned work:**
