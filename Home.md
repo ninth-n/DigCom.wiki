@@ -112,7 +112,7 @@ In the constellation, most points form two clusters around ±1, as expected for 
 
 **Limitation:** we measured a sustained rate of about 6.5 Msps from our Pluto over USB, against the 20 Msps a Wi-Fi channel needs. The console shows overflows, and frames that fall in the gaps between sample buffers are lost, so these counts are only part of the traffic on the channel.
 
-**Saved Wireshark capture:** [`captures/wifi-rx-pluto-2026-11-03.pcapng`](https://github.com/ninth-n/DigCom/blob/main/captures/wifi-rx-pluto-2026-11-03.pcapng) can be opened in Wireshark. It holds 1,853 frames over 75 seconds, captured live from the interim receiver through the pipe.
+**Saved Wireshark capture:** [`captures/wifi-rx-pluto-2026-11-03-masked.pcapng`](https://github.com/ninth-n/DigCom/blob/main/captures/wifi-rx-pluto-2026-11-03-masked.pcapng) can be opened in Wireshark. It holds 1,853 frames over 75 seconds, captured live from the interim receiver through the pipe, then masked for publication. The tables below apply to both the original and the masked file.
 
 | Frame type | Count |
 | --- | --- |
@@ -137,7 +137,8 @@ In the constellation, most points form two clusters around ±1, as expected for 
 Notes on reading this file:
 
 - **Channel:** Wireshark shows channel 178 for every frame because `gr-foo` hardcodes that value (`wireshark_connector_impl.cc`, line 126), so the file does not record the channel we tuned to.
-- **Contents:** it was captured passively and includes the addresses and network names of nearby devices (5 transmitters, 2 networks). All 13 data frames carrying a payload are encrypted, so their contents cannot be read.
+- **Masking:** the capture was passive and included nearby devices and networks, so we masked it with a script before keeping it here. Addresses are replaced by consistent pseudonyms (`02:00:00:00:00:xx`), management frame bodies are removed (including network names), data payloads are zeroed, and capture metadata is replaced. Frame count, order, timing, types and data rates are unchanged.
+- **Why Wireshark flags frames:** Wireshark marks 198 frames (197 beacons and 1 action frame) as "Malformed Packet". This comes from our masking, not from the receiver: those frames normally carry fields in their bodies, which we removed. None were flagged in the original capture. Don't draw conclusions from the contents of masked frames.
 
 **Not done yet:** the threshold, window and gain experiments. These results are from a single session.
 
@@ -198,6 +199,6 @@ As required by the course guidelines, we declare our use of AI tools.
 
 | Tool | How it was used |
 | --- | --- |
-| Claude Code (Claude Opus 5.5) | Reading and summarising the course files; identifying and installing the interim receiver's dependencies; diagnosing setup problems; generating the Pluto flowgraph (`wifi_rx_pluto.grc`); running and analysing tests (Pluto throughput, real-time Wireshark, frame counts); drafting and editing Wiki and README text; committing and pushing Wiki and repository changes |
+| Claude Code (Claude Opus 5.5) | Reading and summarising the course files; identifying and installing the interim receiver's dependencies; diagnosing setup problems; generating the Pluto flowgraph (`wifi_rx_pluto.grc`); masking the published capture; running and analysing tests (Pluto throughput, real-time Wireshark, frame counts); drafting and editing Wiki and README text; committing and pushing Wiki and repository changes |
 
 *This section will be updated whenever AI tools are used for further work.*
