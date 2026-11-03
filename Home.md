@@ -50,7 +50,11 @@ During the experiments, we observed:
 
 These experiments allowed us to observe real RF signals and understand how the spectrum analyzer and waterfall display can be used to identify transmissions.
 
-**Screenshots:** To be added.
+**Screenshots:**
+
+![Waterfall centred on 433 MHz showing transmissions from two remotes](images/waterfall-433mhz-remotes.png)
+
+*Waterfall display centred on 433 MHz (sample rate 3.84 Msps, RF gain 50). The bursts near 433.77 MHz and 434.42 MHz come from a car key and a garage remote. We did not record which remote produced which burst.*
 
 ### Observations
 
