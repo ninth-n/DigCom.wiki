@@ -91,7 +91,7 @@ The first implementation and testing results will be added as the project progre
 
 In the constellation, most points form two clusters around ±1, as expected for BPSK. We have not yet explained the scattered points.
 
-**Decoded frames:** a capture from the same session contained 1,917 frames in 119 seconds, read with Wireshark's `tshark`:
+**Decoded frames:** a capture written by the receiver during our run contained 1,917 frames in 119 seconds, read afterwards with `tshark`:
 
 | Frame type | Count |
 | --- | --- |
@@ -106,7 +106,7 @@ In the constellation, most points form two clusters around ±1, as expected for 
 | QoS Data | 9 |
 | Action | 5 |
 
-**Real-time Wireshark:** we streamed the frames through a named pipe. In a 20-second test, all 421 frames shown by the receiver reached the capture tool, with a median delay of about 7 ms.
+**Real-time Wireshark:** Claude Code tested this by streaming the receiver's output through a named pipe into `tshark` and a windowless Wireshark. All 421 frames shown by the receiver reached `tshark` in a 20-second test, with a median delay of about 7 ms. We have not yet confirmed this in the Wireshark window.
 
 **Limitation:** we measured a sustained rate of about 6.5 Msps from our Pluto over USB, against the 20 Msps a Wi-Fi channel needs. The console shows overflows, and frames that fall in the gaps between sample buffers are lost, so these counts are only part of the traffic on the channel.
 
@@ -146,7 +146,7 @@ In the constellation, most points form two clusters around ±1, as expected for 
 - Reviewed the project guide, grading criteria and reference article.
 - Installed the `maint-3.10` branches of `gr-ieee802-11` and `gr-foo` on GNU Radio 3.10.12 as the starting point for the 802.11a receiver.
 - Tested the installation by running the `wifi_loopback` flowgraph, which needs no radio hardware.
-- Adapted the receiver to the Pluto, decoded frames over the air, and tested streaming them into Wireshark in real time.
+- Adapted the receiver to the Pluto, and decoded frames over the air. Claude Code tested streaming the frames into Wireshark in real time.
 - Added the third-party modules to the repository as submodules, with credits.
 
 **Planned work:**
