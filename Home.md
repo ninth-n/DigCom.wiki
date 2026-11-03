@@ -54,7 +54,7 @@ These experiments allowed us to observe real RF signals and understand how the s
 
 ![Spectrum analyzer flowgraph in GNU Radio Companion](images/spectrum-analyzer-flowgraph.png)
 
-*The spectrum analyzer flowgraph: a PlutoSDR Source connected to a QT GUI Sink, with sliders for sample rate, frequency and RF gain.*
+*The spectrum analyzer flowgraph: a PlutoSDR Source connected to a QT GUI Sink.*
 
 ![Waterfall centred on 433 MHz showing transmissions from two remotes](images/waterfall-433mhz-remotes.png)
 
