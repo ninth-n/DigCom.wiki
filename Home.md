@@ -113,7 +113,8 @@ The first implementation and testing results will be added as the project progre
 
 - Added the spectrum analyzer and waterfall screenshots to the Wiki, and replaced the old flowgraphs in the repository with the current version.
 - Reviewed the project guide, grading criteria and reference article.
-- Installed the `maint-3.10` branches of `gr-ieee802-11` and `gr-foo` on GNU Radio 3.10.12 as the starting point for the 802.11a receiver. The installation has not yet been tested by running a flowgraph.
+- Installed the `maint-3.10` branches of `gr-ieee802-11` and `gr-foo` on GNU Radio 3.10.12 as the starting point for the 802.11a receiver.
+- Tested the installation by running the `wifi_loopback` flowgraph, which needs no radio hardware.
 
 **Planned work:**
 
