@@ -89,7 +89,7 @@ The first implementation and testing results will be added as the project progre
 
 *The receiver running on the ADALM-Pluto on channel 100 (5500 MHz), with a 20 MHz sample rate, RF gain 50 and LS channel estimation. Top: normalised autocorrelation, here with no frame in the 50 µs shown. Bottom: equalised constellation.*
 
-In the constellation, most points form two clusters around ±1, as expected for BPSK. We have not yet explained the scattered points.
+In the constellation, most points form two clusters around ±1, as expected for BPSK. The scattered points sit near ±0.32 and ±0.95, where 16-QAM levels would fall. Our saved capture below contains many 24 Mbps (16-QAM 1/2) frames, which may explain them, but we have not verified this.
 
 **Decoded frames:** a capture written by the receiver during our run contained 1,917 frames in 119 seconds, read afterwards with `tshark`:
 
@@ -106,9 +106,36 @@ In the constellation, most points form two clusters around ±1, as expected for 
 | QoS Data | 9 |
 | Action | 5 |
 
-**Real-time Wireshark:** Claude Code tested this by streaming the receiver's output through a named pipe into `tshark` and a windowless Wireshark. All 421 frames shown by the receiver reached `tshark` in a 20-second test, with a median delay of about 7 ms. We have not yet confirmed this in the Wireshark window.
+**Real-time Wireshark:** Claude Code tested this by streaming the receiver's output through a named pipe into `tshark` and a windowless Wireshark. All 421 frames shown by the receiver reached `tshark` in a 20-second test, with a median delay of about 7 ms. We then ran the receiver with Wireshark capturing live from the pipe, and saved the result (below).
 
 **Limitation:** we measured a sustained rate of about 6.5 Msps from our Pluto over USB, against the 20 Msps a Wi-Fi channel needs. The console shows overflows, and frames that fall in the gaps between sample buffers are lost, so these counts are only part of the traffic on the channel.
+
+**Saved Wireshark capture:** [`captures/wifi-rx-pluto-2026-11-03.pcapng`](https://github.com/ninth-n/DigCom/blob/main/captures/wifi-rx-pluto-2026-11-03.pcapng) can be opened in Wireshark. It holds 1,853 frames over 75 seconds, captured live from the receiver through the pipe.
+
+| Frame type | Count |
+| --- | --- |
+| Block ACK | 552 |
+| RTS | 368 |
+| CTS | 340 |
+| QoS Null | 202 |
+| Beacon | 197 |
+| ACK | 162 |
+| VHT NDP Announcement | 18 |
+| Data | 8 |
+| QoS Data | 5 |
+| Action | 1 |
+
+| Data rate | Modulation and coding | Frames |
+| --- | --- | --- |
+| 6 Mbps | BPSK 1/2 | 1,037 |
+| 12 Mbps | QPSK 1/2 | 2 |
+| 24 Mbps | 16-QAM 1/2 | 813 |
+| 54 Mbps | 64-QAM 3/4 | 1 |
+
+Notes on reading this file:
+
+- **Channel:** Wireshark shows channel 178 for every frame because `gr-foo` hardcodes that value (`wireshark_connector_impl.cc`, line 126), so the file does not record the channel we tuned to.
+- **Contents:** it was captured passively and includes the addresses and network names of nearby devices (5 transmitters, 2 networks). All 13 data frames carrying a payload are encrypted, so their contents cannot be read.
 
 **Not done yet:** the threshold, window and gain experiments. These results are from a single session.
 
