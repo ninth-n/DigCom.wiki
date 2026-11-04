@@ -152,7 +152,7 @@ The course provided three recordings of baseband samples from 802.11a signals on
 | Sample 2 | 6 (2437 MHz) | 10 s | 172 | 88 | 34 | 0 | 50 |
 | Sample 3 | 100 (5500 MHz) | 3.56 s | 411 | 6 | 6 | 88 | 311 |
 
-The recordings are too large for this repository, so they are not included. They were captured with different equipment, so these counts cannot be compared directly with our Pluto results.
+The recordings are too large for this repository, so they are not included. We do not know what equipment or location they came from, and they have no gaps from overflows, so these counts cannot be compared directly with our Pluto results.
 
 ---
 
@@ -191,7 +191,6 @@ The recordings are too large for this repository, so they are not included. They
 - Tested the installation by running the `wifi_loopback` flowgraph, which needs no radio hardware.
 - Adapted the interim receiver to the Pluto, and decoded frames over the air. Claude Code tested streaming the frames into Wireshark in real time.
 - Added the third-party modules to the repository as submodules, with credits.
-
 - Ran the course's recordings through the interim receiver offline (Claude Code ran the tests).
 
 **Planned work:**
