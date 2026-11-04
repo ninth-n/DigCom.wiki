@@ -142,6 +142,18 @@ Notes on reading this file:
 
 **Not done yet:** the threshold, window and gain experiments. These results are from a single session.
 
+### IEEE 802.11a Receiver — Offline Test with the Provided Recordings (Interim Receiver)
+
+The course provided three recordings of baseband samples from 802.11a signals on Moodle (credit: Valentino Gonçalves). Claude Code ran them through a copy of the interim receiver's chain with no radio, using threshold 0.56, window 48 and LS channel estimation. These counts are frames that passed the checksum, from one run of each recording:
+
+| Recording | Channel | Length | Frames decoded | 6 Mbps BPSK 1/2 | 12 Mbps QPSK 1/2 | 18 Mbps QPSK 3/4 | 24 Mbps 16-QAM 1/2 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Sample 1 | 36 (5180 MHz) | 10 s | 648 | 336 | 17 | 0 | 295 |
+| Sample 2 | 6 (2437 MHz) | 10 s | 172 | 88 | 34 | 0 | 50 |
+| Sample 3 | 100 (5500 MHz) | 3.56 s | 411 | 6 | 6 | 88 | 311 |
+
+The recordings are too large for this repository, so they are not included. They were captured with different equipment, so these counts cannot be compared directly with our Pluto results.
+
 ---
 
 ## Next Steps
@@ -179,6 +191,8 @@ Notes on reading this file:
 - Tested the installation by running the `wifi_loopback` flowgraph, which needs no radio hardware.
 - Adapted the interim receiver to the Pluto, and decoded frames over the air. Claude Code tested streaming the frames into Wireshark in real time.
 - Added the third-party modules to the repository as submodules, with credits.
+
+- Ran the course's recordings through the interim receiver offline (Claude Code ran the tests).
 
 **Planned work:**
 
