@@ -140,7 +140,7 @@ Notes on reading this file:
 - **Masking:** the capture was passive and included nearby devices and networks, so we masked it with a script before keeping it here. Addresses are replaced by consistent pseudonyms (`02:00:00:00:00:xx`), management frame bodies are removed (including network names), data payloads are zeroed, and capture metadata is replaced. Frame count, order, timing, types and data rates are unchanged.
 - **Why Wireshark flags frames:** Wireshark marks 198 frames (197 beacons and 1 action frame) as "Malformed Packet". This comes from our masking, not from the receiver: those frames normally carry fields in their bodies, which we removed. None were flagged in the original capture. Don't draw conclusions from the contents of masked frames.
 
-**Not done yet:** the threshold, window and gain experiments. These results are from a single session.
+**Not done yet:** the gain experiment. These over-the-air results are from a single session.
 
 ### IEEE 802.11a Receiver — Offline Test with the Provided Recordings (Interim Receiver)
 
@@ -153,6 +153,49 @@ The course provided three recordings of baseband samples from 802.11a signals on
 | Sample 3 | 100 (5500 MHz) | 3.56 s | 411 | 6 | 6 | 88 | 311 |
 
 The recordings are too large for this repository, so they are not included. We do not know what equipment or location they came from, and they have no gaps from overflows, so these counts cannot be compared directly with our Pluto results.
+
+### IEEE 802.11a Receiver — Threshold and Window Experiments (Interim Receiver)
+
+Claude Code ran these on the provided recordings, so the input is identical each run. Counts are frames that passed the checksum, with LS channel estimation. Repeating the default settings gave identical counts. Gain cannot be tested on recordings.
+
+| Threshold (window 48) | Channel 36 | Channel 6 | Channel 100 |
+| --- | --- | --- | --- |
+| 0.2 | 60 | 21 | 29 |
+| 0.3 | 515 | 130 | 249 |
+| 0.4 | 638 | 166 | 411 |
+| 0.5 | 644 | 170 | 414 |
+| **0.56 (default)** | **648** | **172** | **411** |
+| 0.6 | 644 | 173 | 406 |
+| 0.7 | 642 | 132 | 405 |
+| 0.8, 0.9, 0.95 | 0 | 0 | 0 |
+
+| Window (threshold 0.56) | Channel 36 | Channel 6 | Channel 100 |
+| --- | --- | --- | --- |
+| 8, 16 | 0 | 0 | 0 |
+| 24 | 645 | 164 | 402 |
+| 32 | 646 | 171 | 402 |
+| **48 (default)** | **648** | **172** | **411** |
+| 64 | 644 | 170 | 417 |
+| 96 | 648 | 172 | 415 |
+| 128 | 649 | 171 | 414 |
+| 192 | 648 | 172 | 411 |
+
+**Why detection drops to zero:** this code sums the correlation over `window` samples but the power over `window + 16`, so the detector's output cannot exceed `window / (window + 16)`. For window 48 the ceiling is 0.75, which fits 0.7 working and 0.8 finding nothing. Windows 8 and 16 have ceilings of 0.33 and 0.5, under the 0.56 threshold, while window 24 reaches 0.6 and works. This matches every result above, but we have not plotted the autocorrelation to confirm it directly. The reference article's figure shows a threshold of 0.8, which would decode nothing with this code. Low thresholds also lose frames; we have not yet established why.
+
+### Modelling the Pluto's Limit (Interim Receiver)
+
+We measured about 6.5 Msps sustained from our Pluto, against the 20 Msps Wi-Fi needs. To estimate the effect, Claude Code cut the recordings the same way: keep one buffer, skip the samples that would pass during its transfer, and join the buffers. This is a **simple model, not a measurement on the radio**: it ignores the Pluto's real buffering, antennas and noise. Each figure is the mean of 3 runs with different start points, as a share of the frames decoded from the full recording:
+
+| Buffer | Continuous stretch | Channel 36 | Channel 6 | Channel 100 |
+| --- | --- | --- | --- | --- |
+| 32,768 | 1.6 ms | 30.4% | 31.4% | 31.1% |
+| 131,072 | 6.6 ms | 31.4% | 32.4% | 32.0% |
+| 524,288 (our default) | 26 ms | 32.0% | 31.6% | 32.3% |
+| 2,097,152 | 105 ms | 32.5% | 32.9% | 33.0% |
+
+In this model, about a third of frames survive at any buffer size and modulation found in the recordings, so over-the-air frame counts and sequence gaps would mostly reflect the Pluto's limit, not the channel.
+
+**Open question:** 4-6% of the recording samples we checked are exactly zero, in runs of up to 3.9 ms. We do not know why.
 
 ---
 
@@ -192,6 +235,7 @@ The recordings are too large for this repository, so they are not included. We d
 - Adapted the interim receiver to the Pluto, and decoded frames over the air. Claude Code tested streaming the frames into Wireshark in real time.
 - Added the third-party modules to the repository as submodules, with credits.
 - Ran the course's recordings through the interim receiver offline (Claude Code ran the tests).
+- Ran threshold and window experiments on the recordings, and modelled the Pluto's limit (Claude Code ran the tests).
 
 **Planned work:**
 
@@ -200,7 +244,7 @@ The recordings are too large for this repository, so they are not included. We d
 - Ask the lecturers whether a receiver will be provided, then decide whether to keep or replace the interim one.
 - Begin exploring the packet synchronization stages.
 
-**Next milestone:** Run the threshold, window and gain experiments and document the results.
+**Next milestone:** Run the gain experiment on the Pluto and document the results.
 
 *This section will be updated as the project progresses.*
 
