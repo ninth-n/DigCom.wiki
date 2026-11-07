@@ -180,7 +180,31 @@ Claude Code ran these on the provided recordings, so the input is identical each
 | 128 | 649 | 171 | 414 |
 | 192 | 648 | 172 | 411 |
 
-**Why detection drops to zero:** this code sums the correlation over `window` samples but the power over `window + 16`, so the detector's output cannot exceed `window / (window + 16)`. For window 48 the ceiling is 0.75, which fits 0.7 working and 0.8 finding nothing. Windows 8 and 16 have ceilings of 0.33 and 0.5, under the 0.56 threshold, while window 24 reaches 0.6 and works. This matches every result above, but we have not plotted the autocorrelation to confirm it directly. The reference article's figure shows a threshold of 0.8, which would decode nothing with this code. Low thresholds also lose frames; we have not yet established why.
+**Effect of window size:** The receiver sums correlation over the window length and power over the window length plus 16 samples. Shorter windows reduce the expected plateau for a steady periodic preamble. The follow-up below compares this approximation with the recorded signal.
+
+#### Detection threshold and BPSK constellations
+
+We replayed the three Moodle I/Q recordings on Windows using GNU Radio 3.10.12. For each recording, we tested thresholds of 0.20, 0.40, 0.56, 0.70 and 0.80 while keeping the input samples, sample rate (20 MS/s), correlation window (48 samples) and LS equalizer fixed. All 15 counts of CRC-valid frames matched the threshold sweep above.
+
+To see what changed inside the receiver, we counted the candidate frame starts marked by **WiFi Sync Short** and examined the equalized BPSK symbols. We measured the median distance from each symbol to the nearest ideal BPSK point, −1 or +1. The symbol measurements include frames that may later fail the CRC check.
+
+| Threshold | Candidate starts on channel 36 | CRC-valid frames | Median BPSK distance |
+| ---: | ---: | ---: | ---: |
+| 0.20 | 262,168 | 60 | 1.052 |
+| 0.40 | 5,722 | 638 | 0.519 |
+| 0.56 | 4,361 | 648 | 0.238 |
+| 0.70 | 3,418 | 642 | 0.207 |
+| 0.80 | 0 | 0 | — |
+
+![Equalized BPSK constellations on channel 36 for the five thresholds](images/threshold-bpsk-ch36.png)
+
+On channel 36, lowering the threshold from 0.56 to 0.20 produced about 60 times as many candidate starts, while the number of valid frames fell from 648 to 60. Raising it to 0.70 brought the observed BPSK points slightly closer to their ideal positions, while six fewer frames passed CRC. Since each threshold can select a different set of frames, the distance measures the overall constellation we observed at each setting.
+
+At 0.80, Sync Short marked no candidate starts in any of the three recordings. In the channel 100 autocorrelation example, the metric settles near 0.75 and briefly exceeds it. The ratio 48/64 = 0.75 describes the expected plateau for a periodic preamble with steady power. The brief overshoot shows that it is an approximation.
+
+![Normalized autocorrelation and detection thresholds on channel 100](images/threshold-autocorrelation-ch100.png)
+
+The script, reproduction instructions and full results are available in the [threshold experiments branch](https://github.com/ninth-n/DigCom/tree/feature/threshold-tests/experiments). We used OpenAI Codex to implement and run the offline sweep, generate the plots and help document the results.
 
 ### Modelling the Pluto's Limit (Interim Receiver)
 
