@@ -140,7 +140,7 @@ Notes on reading this file:
 - **Masking:** the capture was passive and included nearby devices and networks, so we masked it with a script before keeping it here. Addresses are replaced by consistent pseudonyms (`02:00:00:00:00:xx`), management frame bodies are removed (including network names), data payloads are zeroed, and capture metadata is replaced. Frame count, order, timing, types and data rates are unchanged.
 - **Why Wireshark flags frames:** Wireshark marks 198 frames (197 beacons and 1 action frame) as "Malformed Packet". This comes from our masking, not from the receiver: those frames normally carry fields in their bodies, which we removed. None were flagged in the original capture. Don't draw conclusions from the contents of masked frames.
 
-**Not done yet:** repeated gain runs (see the gain section). These over-the-air results are from a single session.
+**Not done yet:** a gain experiment that measures SNR (see the gain section). These over-the-air results are from a single session.
 
 ### IEEE 802.11a Receiver — Offline Test with the Provided Recordings
 
@@ -221,21 +221,63 @@ In this model, about a third of frames survive at any buffer size and modulation
 
 **Open question:** 4-6% of the recording samples we checked are exactly zero, in runs of up to 3.9 ms. We do not know why.
 
-### Gain Experiment on the Pluto (First Runs)
+### Gain Experiment on the Pluto
 
-Claude Code ran the receiver on channel 100 (5500 MHz) on 10/11/2026 for 15 seconds at each RF gain, in shuffled order, with nothing else using the radio. Counts are frames that passed the checksum, from one run per gain:
+Claude Code ran the receiver on channel 100 (5500 MHz) on 10/11/2026, with nothing else using the radio. Each RF gain ran three times for 15 seconds, in a different shuffled order each time. Counts are frames that passed the checksum:
 
 | RF gain (dB) | 0 | 10 | 20 | 30 | 40 | 50 | 60 | 70 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Frames in 15 s | 0 | 2 | 1 | 93 | 341 | 206 | 1,619 | 0 |
+| Run 1 | 0 | 2 | 30 | 699 | 989 | 879 | 2,092 | 1,039 |
+| Run 2 | 1 | 2 | 10 | 1,157 | 1,101 | 1,584 | 3,215 | 2,971 |
+| Run 3 | 1 | 0 | 0 | 211 | 371 | 1,122 | 1,956 | 599 |
+| **Median** | **1** | **2** | **10** | **699** | **989** | **1,122** | **2,092** | **1,039** |
 
-What we can and cannot conclude:
+What we can conclude:
 
-- At 20 dB or less the receiver decoded almost nothing, and at 70 dB it decoded nothing, also in an earlier session. We have not checked why 70 dB fails; one possibility is that the receiver is overloaded.
-- Between 30 and 60 dB the counts are inconclusive. Three more runs at 50 dB, a few minutes later, gave 577 to 672 frames, against 206 above, so the traffic on the channel changed more than the effect we were trying to measure.
-- No beacons were decoded on channel 100 in this session, unlike on 03/11, so the traffic source was probably different.
+- **Too little gain loses almost everything:** at 20 dB or less the receiver decodes almost nothing. Between 20 and 30 dB the count jumps by a factor of about 70.
+- **60 dB gave the most frames** in all three repeats, but the traffic on the channel varies a lot: the same gain gave counts up to 5 times apart (30 dB: 211 to 1,157). Frame counts alone cannot show finer differences between 30 and 70 dB.
+- **An earlier result was wrong:** in a first single run, 70 dB decoded nothing, as in an earlier session. Here it decoded frames in all three repeats. In both runs that gave zero, 70 dB ran straight after 0 dB, so the change of setting may be the cause; we have not tested this.
+- No beacons were decoded on channel 100 in these sessions, unlike on 03/11, so the traffic source was probably different.
 
-Next: repeat each gain several times, and measure the signal-to-noise ratio of each decoded frame instead of only counting frames.
+Measuring the signal-to-noise ratio of each decoded frame would remove the dependence on how much traffic there is. That is one of the goals of the proposed block below.
+
+### Proposed New Block: Frame Analyser
+
+**Status: proposal, to be confirmed with the lecturers.**
+
+**Why:** the reference article notes that its receiver "does not log any SNR values". The current code does estimate, for every decoded frame, the signal-to-noise ratio, the frequency offset and the channel response, but nothing uses them. Our gain experiment also showed that counting frames is not enough, because the amount of traffic changes faster than the effect we want to measure.
+
+**What we checked first:** Claude Code ran the course recordings through the receiver and confirmed that every decoded frame carries this information: encoding, length, SNR (in dB, estimated from the long training sequence), frequency offset (in Hz), a phase value, and the channel response on 52 subcarriers. For example:
+
+| Recording | Encoding | Frames | Median SNR (dB) |
+| --- | --- | --- | --- |
+| Channel 100 | BPSK 1/2 | 6 | 4.9 |
+| Channel 100 | QPSK 3/4 | 88 | 18.0 |
+| Channel 100 | 16-QAM 1/2 | 311 | 20.0 |
+| Channel 6 | BPSK 1/2 | 88 | 10.6 |
+| Channel 6 | 16-QAM 1/2 | 50 | 26.7 |
+
+Higher-rate frames arrive at a higher SNR, as expected if devices adapt their rate to the channel.
+
+**Core block (what we commit to):** a Python block in our own GNU Radio module, connected to the receiver's decoded-frame output in the same way as Parse MAC. For each frame it reads the encoding, length, SNR, frequency offset and channel response. It never reads addresses or payloads. It:
+
+1. keeps running statistics per encoding (number of frames, median and spread of SNR);
+2. writes these numbers to a CSV file for later analysis;
+3. shows the channel response across the 52 subcarriers live in GNU Radio Companion;
+4. has settings for the reporting interval and log file.
+
+We will test it by checking that its frame counts match Parse MAC and Wireshark, on the recordings (repeatable) and live on the Pluto.
+
+**Extensions (each small, each a result for this Wiki):**
+
+1. **SNR against gain:** repeat the gain experiment measuring SNR per frame, so the result no longer depends on the amount of traffic.
+2. **Encoding against SNR:** show at which SNR real devices use each modulation, and compare with our simulation thresholds.
+3. **Oscillator accuracy:** convert the frequency offset to parts per million of the carrier. If it comes from oscillator error, it should scale with the carrier frequency between 2.4 GHz and 5 GHz. The recordings show about 9 to 12 ppm.
+4. **Channel response and cyclic prefix (stretch goal):** on the recordings, the channel response varies by 10 to 21 dB across subcarriers. Its inverse FFT gives an approximate impulse response, whose length we can compare with the 0.8 µs cyclic prefix.
+
+**Why it stays practical:** Python only, with no changes to the reference receiver's C++ code. It works on the recordings and live, and every step gives a result we can show.
+
+**Relation to existing code:** `gr-ieee802-11` already has an `extract_csi` block that outputs the channel response. Our block differs by computing statistics, logging, plotting and using them in experiments.
 
 ---
 
@@ -295,9 +337,10 @@ Next: repeat each gain several times, and measure the signal-to-noise ratio of e
 
 - Chose `gr-ieee802-11` as the starting point for our receiver.
 - Opened [issue #1](https://github.com/ninth-n/DigCom/issues/1): code and results described in this Wiki that are not yet on `main`.
-- Ran a first gain experiment on the Pluto (Claude Code ran the tests); see the gain section.
+- Ran a gain experiment on the Pluto with three repeats (Claude Code ran the tests); see the gain section.
+- Proposed a new block, the Frame Analyser, and checked that the data it needs is available; see the proposal.
 
-**Next milestone:** Repeated gain runs, and a choice of new block.
+**Next milestone:** Confirm the new block with the lecturers and build its first version.
 
 *This section will be updated as the project progresses.*
 
