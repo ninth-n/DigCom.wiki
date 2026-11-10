@@ -257,7 +257,7 @@ Measuring the signal-to-noise ratio of each decoded frame would remove the depen
 | Channel 6 | BPSK 1/2 | 88 | 10.6 |
 | Channel 6 | 16-QAM 1/2 | 50 | 26.7 |
 
-Higher-rate frames arrive at a higher SNR, as expected if devices adapt their rate to the channel.
+On channels 100 and 6, higher-rate frames arrive at a higher SNR, as expected if devices adapt their rate to the channel. On channel 36 they do not: BPSK frames there have a median SNR of 28.8 dB and 16-QAM frames 27.9 dB, so this needs checking per channel.
 
 **Core block (what we commit to):** a Python block in our own GNU Radio module, connected to the receiver's decoded-frame output in the same way as Parse MAC. For each frame it reads the encoding, length, SNR, frequency offset and channel response. It never reads addresses or payloads. It:
 
