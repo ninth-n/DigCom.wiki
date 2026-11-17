@@ -243,7 +243,7 @@ Measuring the signal-to-noise ratio of each decoded frame would remove the depen
 
 ### Proposed New Block: Frame Analyser
 
-**Status: proposal, to be confirmed with the lecturers.**
+**Status: proposal, still to be confirmed with the lecturers. A first version is built; see the next section.**
 
 **Why:** the reference article notes that its receiver "does not log any SNR values". The current code does estimate, for every decoded frame, the signal-to-noise ratio, the frequency offset and the channel response, but nothing uses them. Our gain experiment also showed that counting frames is not enough, because the amount of traffic changes faster than the effect we want to measure.
 
@@ -278,6 +278,141 @@ We will test it by checking that its frame counts match Parse MAC and Wireshark,
 **Why it stays practical:** Python only, with no changes to the reference receiver's C++ code. It works on the recordings and live, and every step gives a result we can show.
 
 **Relation to existing code:** `gr-ieee802-11` already has an `extract_csi` block that outputs the channel response. Our block differs by computing statistics, logging, plotting and using them in experiments.
+
+### Frame Analyser: First Version
+
+**Status: first version built and tested on the recordings and live on the Pluto. Not yet part of our receiver flowgraph in GNU Radio Companion, and its live counts have not yet been compared with Wireshark.**
+
+The block is a Python block (`blocks/frame_analyser.py` with its GNU Radio Companion definition). It connects to Decode MAC's output like Parse MAC, reads only the metadata of each frame (never addresses or payloads), prints SNR statistics per encoding, writes one CSV row per frame and outputs the channel response for a live plot.
+
+**Check:** on the three recordings it counted 648, 172 and 411 frames, exactly the receiver's own counts.
+
+**Live on the Pluto (10/11/2026, channel 100, 15 seconds per setting, 2 runs, Claude Code ran the tests):**
+
+| RF gain (dB) | 20 | 30 | 40 | 50 | 60 | 70 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Frames, run 1 / run 2 | 551 / 0 | 1,085 / 480 | 1,117 / 921 | 861 / 1,086 | 1,678 / 2,696 | 605 / 727 |
+| Median SNR (dB), run 1 / run 2 | 9.3 / — | 19.0 / 9.1 | 12.0 / 10.6 | 9.1 / 11.6 | 13.6 / 12.5 | 11.1 / 9.7 |
+
+The median SNR does not rise with gain. This fits theory: the gain amplifies the signal and the noise together, so the SNR only improves while the receiver's own noise dominates. But with two runs and traffic from changing transmitters, the data are too noisy to show more.
+
+**Results on the recordings (Claude Code ran the analysis):**
+
+- **SNR by encoding:** see the table in the proposal above.
+- **Oscillator accuracy:** every frame is within ±20 ppm, the tolerance 802.11 allows each device. The offset in Hz is about twice as large at 5 GHz as at 2.4 GHz while the ppm stay in the same range, as expected if it comes from the oscillators. The recordings contain different transmitters, so this is consistent, not proof.
+
+| Recording | Median offset | Median ppm | 10-90% ppm |
+| --- | --- | --- | --- |
+| Channel 6 (2437 MHz) | 27.9 kHz | 11.5 | 4.0 to 15.6 |
+| Channel 36 (5180 MHz) | 33.7 kHz | 6.5 | -0.2 to 14.6 |
+| Channel 100 (5500 MHz) | 50.7 kHz | 9.2 | 8.8 to 9.5 |
+
+- **Channel impulse response against the cyclic prefix:** the inverse FFT of each frame's channel estimate gives its impulse response. The share of energy arriving later than 0.8 µs (the cyclic prefix) after the strongest path is 1.9% (channel 36), 3.2% (channel 6) and 2.8% (channel 100). Measured the same way, an ideal flat channel already gives 1.5% (the 12 empty subcarriers spread energy), and a second path 1 µs late at -6 dB would give about 21%. **So no strong echo arrives after the cyclic prefix in these recordings.** This method cannot resolve delay spreads below a few hundred nanoseconds. On channel 100 a weaker path arrives about 0.2 µs *before* the strongest one.
+
+![Median power delay profile of the three recordings](images/impulse-response.png)
+
+---
+
+### Working Through the Receiver
+
+We followed the course guide week by week. The receiver's code has changed since the article, so we answer from the code and point out the differences. Experiments ran on the course recordings (Claude Code ran them; scripts in `experiments/guide/`).
+
+#### Week 1: Parameters and Frame Detection
+
+| Parameter | Value |
+| --- | --- |
+| Bandwidth, sample rate | 20 MHz, 20 Msps |
+| FFT size, subcarrier spacing | 64, 312.5 kHz |
+| Subcarriers | 48 data, 4 pilots (-21, -7, +7, +21), 12 unused (DC and the edges) |
+| OFDM symbol | 4 µs: 64 samples + 16-sample cyclic prefix |
+| Short training sequence | 16 samples × 10 = 8 µs |
+| Long training sequence | 32-sample guard + 2 × 64 samples = 8 µs |
+
+The DC subcarrier is unused because receivers have a DC offset; the edge subcarriers leave room for filtering and reduce interference with neighbouring channels.
+
+**Tags:** Sync Short tags each detected frame (`wifi_start`, with the coarse frequency offset), Sync Long tags the first sample of the aligned frame, and the equalizer tags the decoded SIGNAL contents (length, encoding) plus SNR and channel estimate, which Decode MAC passes on as the frame's metadata.
+
+**Figure 2 with different window sizes:** the autocorrelation is averaged over Nwin samples, but the power over Nwin + 16, so the plateau can only reach Nwin/(Nwin+16). With Nwin = 16 it stays below the 0.56 threshold, which is why windows of 8 and 16 decoded nothing.
+
+![Autocorrelation coefficient of one frame for four window sizes](images/guide-fig2-nwin.png)
+
+| Nwin | 16 | 32 | 48 | 96 |
+| --- | --- | --- | --- | --- |
+| Plateau measured | 0.49 | 0.65 | 0.73 | 0.84 |
+| Nwin/(Nwin+16) | 0.50 | 0.67 | 0.75 | 0.86 |
+
+#### Week 2: OFDM Sync Short
+
+Sync Short acts as a valve: it drops samples until the coefficient stays above the threshold for 3 samples, then passes the next 43,200 samples (540 OFDM symbols) on, correcting the coarse frequency offset. The threshold results are in the threshold section above.
+
+The article says a frame arriving shortly after another is missed. **The current code fixed that in Sync Short:** it keeps watching during copying and starts a new frame after 480 samples. We tested it by putting two real frames from the recording one after the other:
+
+| Gap between the frames | 0-10 µs | 12 µs or more |
+| --- | --- | --- |
+| First frame | lost | decoded |
+| Second frame | decoded | decoded |
+
+The limit now comes from Sync Long (week 3). 802.11 leaves at least 16 µs between a frame and its reply, so normal traffic is decoded, with about 4 µs of margin.
+
+**Cases where it breaks:**
+
+- Threshold above the plateau, or a window of 16 or less: no frames.
+- Frequency offset above 625 kHz: the coarse estimate is an angle divided by 16, and an angle can only reach π, which is 625 kHz at 20 Msps. Adding an offset to the recordings confirms it: on channel 100, +600 kHz leaves 8 of 411 frames and +650 kHz none. The limit is not centred on zero because the transmitters already have their own offset (+51 kHz median on channel 100).
+- **A narrowband signal:** any narrowband signal resembles itself 16 samples later, so it keeps the autocorrelation high. The channel 100 recording contains one (0.4 MHz wide, 9 MHz from the centre, outside the Wi-Fi subcarriers), during which Sync Short restarts every 481 samples. Adding a constant tone at that frequency to the recordings:
+
+| Tone power above the background | none | 0 dB | 10 dB | 20 dB | 30 dB |
+| --- | --- | --- | --- | --- | --- |
+| Channel 100 | 411 | 355 | 0 | 0 | 0 |
+| Channel 6 | 172 | 165 | 34 | 1 | 0 |
+
+A tone only 10 dB above the background, weaker than the frames and outside their subcarriers, stops all decoding on channel 100. It keeps the coefficient above the threshold 99% of the time, so Sync Short starts a false frame every 481 samples, and after each one it ignores new plateaus for 480 samples, so the real preambles are missed. In the channel 100 recording the real narrowband signal is strong only in the first half second, which is where no frames are decoded; that fits, but we have not proved it is the cause.
+
+#### Week 3: OFDM Sync Long and Frequency Offset
+
+The frequency offset is corrected in two steps: a coarse estimate in Sync Short (from the 16-sample period, equation 4), and a fine one in Sync Long, from the two long training symbols 64 samples apart, which is 4 times more precise but only works for offsets up to ±156 kHz. The equalizer then tracks what remains with the pilots.
+
+**Why the delayed input:** Sync Long first searches 320 samples ahead for the long training sequence. When it knows where the frame starts, those samples have passed, so it reads the frame from a copy of the stream delayed by the same 320 samples.
+
+**Changing it:**
+
+- **Search length (delay changed with it):**
+
+| Search length | 128 | 192 | 224 | 240-320 | 400 | 416 | 432 or more |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Channel 100 | 1 | 6 | 11 | 411-414 | 229 | 231 | receiver stops |
+| Channel 6 | 2 | 4 | 42 | 170-173 | 168 | 166 | receiver stops |
+
+  Below 240 samples the long training sequence falls outside the search. Above 320 the delayed output lags further behind, so when the next frame arrives the end of the previous one is cut: with 400, a frame followed by its reply after 16 µs is on the edge, and channel 100 loses 44% of its frames (channel 6 only 2%). Above 417 samples, Sync Long can deadlock the whole flowgraph: Sync Short can mark two frame starts 481 samples apart, and Sync Long needs 63 samples beyond its search, so it can neither finish nor consume samples. We predicted the limit of 417 from the code; 416 works and 432 stops the receiver on both recordings.
+- **Delay different from the search length:** frames on channel 100:
+
+| Delay | 300 | 312 | 316 | 318 | 319 | **320** | 321 | 322 | 324 | 328 | 340 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Frames | 0 | 4 | 94 | 304 | 372 | **411** | 333 | 340 | 420 | 379 | 1 |
+
+  A shorter delay starts each symbol late, taking samples from the next one, and fails quickly. A longer delay starts it inside the cyclic prefix, which should be harmless up to 16 samples; 340 (20 samples) fails. We cannot yet explain the changes of 1-2 samples (321 loses 19%, 324 gains 2%); the runs are repeatable.
+- **Frequency offset and the sampling clock:** the equalizer assumes the frequency offset comes from the oscillator and uses it to correct the sampling clock too. An artificial offset has no matching clock error, so +500 kHz loses 35% of frames on channel 100. With that correction disabled, ±500 kHz loses nothing.
+
+#### Week 4: Symbol Alignment
+
+Sync Long correlates the input with the known 64-sample long training symbol (equation 6) and looks for two peaks 64 samples apart; the code compares the 4 highest values, the article 3. On a frame from the recording the peaks are at samples 192 and 256, as the preamble structure predicts (160 + 32 and + 64), 12.6 times the median.
+
+![Matched filter output for one frame](images/guide-fig3-matched-filter.png)
+
+- **Why matched filtering here but not for detection:** it costs 64 multiplications per sample instead of 1, and detection runs on all 20 million samples per second while alignment only runs on 320 samples per frame. It is also sensitive to frequency offset, which is corrected first.
+- **Why +64 (equation 7):** the last peak marks the *start* of the second long training symbol, which lasts 64 samples; the SIGNAL field starts after it. The code instead keeps both long symbols, because the equalizer uses them to estimate the channel.
+- **Stream to Vector** groups each 64 samples (one OFDM symbol, cyclic prefix already removed) into a vector for the FFT.
+
+#### Week 5: Phase Offset Correction
+
+Small residual frequency and sampling-clock errors rotate the constellation more with every symbol. The equalizer corrects each symbol with the 4 pilots, whose values are known: it removes their common phase from all subcarriers, and a phase that grows with the subcarrier index for the sampling clock, learned from how the pilots change between symbols. The article mentions a linear regression; the code uses this model instead.
+
+#### Week 6: Equalizer and SIGNAL Field
+
+The equalizer estimates the channel on each subcarrier from the two long training symbols (and the SNR from their difference), corrects the phase, divides each subcarrier by the channel, removes the DC, guard and pilot subcarriers (64 → 48) and decides the bits. It also decodes the SIGNAL field.
+
+The article limits the receiver to BPSK and QPSK because the old equalizer assumed the shape of the channel instead of measuring it. **The current code measures it**, and decodes 16-QAM frames in all three recordings (656 in total). No 64-QAM frames appear in the recordings.
+
+The SIGNAL field is always sent with BPSK at rate 1/2, so any receiver can decode it first: 24 bits with the rate (4), length in bytes (12), a parity bit and 6 tail bits. With the length and rate the receiver knows how many symbols follow, so the frame is delimited by the preamble and the length, and checked by its CRC.
 
 ---
 
@@ -342,6 +477,18 @@ We will test it by checking that its frame counts match Parse MAC and Wireshark,
 
 **Next milestone:** Confirm the new block with the lecturers and build its first version.
 
+### Week of 16/11/2026
+
+**Current status:** the Frame Analyser's first version works on the recordings and live on the Pluto, and we answered the course guide's questions for weeks 1 to 6.
+
+**Done so far:**
+
+- Built the Frame Analyser and checked its counts against the receiver; added oscillator accuracy and impulse response results.
+- Worked through the course guide with experiments on the recordings (Claude Code ran them): window size, close frames, frequency offset, a narrowband tone, Sync Long's search length and delay, matched filter.
+- Found that the article's limitation on close frames was fixed in Sync Short and now comes from Sync Long, and that a search length above about 417 samples can stop the receiver.
+
+**Next milestone:** connect the Frame Analyser in our receiver flowgraph, compare its live counts with Wireshark, and work through weeks 7 and 8 of the guide.
+
 *This section will be updated as the project progresses.*
 
 ---
@@ -352,6 +499,6 @@ As required by the course guidelines, we declare our use of AI tools.
 
 | Tool | How it was used |
 | --- | --- |
-| Claude Code (Claude Opus 5.5) | Reading and summarising the course files; identifying and installing the receiver's dependencies; diagnosing setup problems; generating the Pluto flowgraph (`wifi_rx_pluto.grc`); masking the published capture; running and analysing tests (Pluto throughput, real-time Wireshark, frame counts); drafting and editing Wiki and README text; committing and pushing Wiki and repository changes |
+| Claude Code (Claude Opus 5.5) | Reading and summarising the course files; identifying and installing the receiver's dependencies; diagnosing setup problems; generating the Pluto flowgraph (`wifi_rx_pluto.grc`); masking the published capture; running and analysing tests (Pluto throughput, real-time Wireshark, frame counts); writing and running the Frame Analyser prototype and the course-guide experiments, and analysing their results; drafting answers to the course guide; drafting and editing Wiki and README text; committing and pushing Wiki and repository changes |
 
 *This section will be updated whenever AI tools are used for further work.*
