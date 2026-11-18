@@ -281,7 +281,7 @@ We will test it by checking that its frame counts match Parse MAC and Wireshark,
 
 ### Frame Analyser: First Version
 
-**Status: first version built and tested on the recordings and live on the Pluto. Not yet part of our receiver flowgraph in GNU Radio Companion, and its live counts have not yet been compared with Wireshark.**
+**Status: first version built and tested on the recordings and live on the Pluto. Now also integrated and validated in the Windows recording flowgraph in GNU Radio Companion (see below). Its live counts have not yet been compared with Wireshark.**
 
 The block is a Python block (`blocks/frame_analyser.py` with its GNU Radio Companion definition). It connects to Decode MAC's output like Parse MAC, reads only the metadata of each frame (never addresses or payloads), prints SNR statistics per encoding, writes one CSV row per frame and outputs the channel response for a live plot.
 
@@ -310,6 +310,28 @@ The median SNR does not rise with gain. This fits theory: the gain amplifies the
 - **Channel impulse response against the cyclic prefix:** the inverse FFT of each frame's channel estimate gives its impulse response. The share of energy arriving later than 0.8 µs (the cyclic prefix) after the strongest path is 1.9% (channel 36), 3.2% (channel 6) and 2.8% (channel 100). Measured the same way, an ideal flat channel already gives 1.5% (the 12 empty subcarriers spread energy), and a second path 1 µs late at -6 dB would give about 21%. **So no strong echo arrives after the cyclic prefix in these recordings.** This method cannot resolve delay spreads below a few hundred nanoseconds. On channel 100 a weaker path arrives about 0.2 µs *before* the strongest one.
 
 ![Median power delay profile of the three recordings](images/impulse-response.png)
+
+---
+
+### Frame Analyser: GNU Radio Companion Integration on Windows
+
+We integrated the Frame Analyser into `wifi_rx_recording.grc`, a receiver flowgraph for processing the course recordings on Windows.
+
+Decode MAC's `out` message port feeds the Frame Analyser's `frames` port. The analyser counts frames, writes their metadata to CSV and provides the estimated channel response. The interface displays the autocorrelation, constellation and channel response. A display adapter holds the latest channel estimate so the curve remains visible after processing a short recording.
+
+We validated the generated flowgraph on GNU Radio 3.10.12 using Radioconda:
+
+| Recording | Reference frame count | Frame Analyser | CSV data rows |
+| --- | ---: | ---: | ---: |
+| Channel 36 | 648 | 648 | 648 |
+| Channel 6 | 172 | 172 | 172 |
+| Channel 100 | 411 | 411 | 411 |
+
+All three recordings reproduced the reference counts. The generated Qt flowgraph was tested with the offscreen backend on all three recordings; channel 36 was also run with a visible Qt interface to check the constellation and channel-response plots.
+
+The tests used 20 MS/s, detection threshold 0.56, correlation window 48, Sync Long length 320 and LS equalization. Recording and CSV paths can be configured without editing the flowgraph. This validation covers the recording flowgraph on Windows.
+
+The integration is available on `main` through [PR #3](https://github.com/ninth-n/DigCom/pull/3). Reproduction instructions are in [WINDOWS.md](https://github.com/ninth-n/DigCom/blob/main/experiments/frame_analyser/WINDOWS.md), including the PowerShell launcher and automated validation command.
 
 ---
 
@@ -500,5 +522,7 @@ As required by the course guidelines, we declare our use of AI tools.
 | Tool | How it was used |
 | --- | --- |
 | Claude Code (Claude Opus 5.5) | Reading and summarising the course files; identifying and installing the receiver's dependencies; diagnosing setup problems; generating the Pluto flowgraph (`wifi_rx_pluto.grc`); masking the published capture; running and analysing tests (Pluto throughput, real-time Wireshark, frame counts); writing and running the Frame Analyser prototype and the course-guide experiments, and analysing their results; drafting answers to the course guide; drafting and editing Wiki and README text; committing and pushing Wiki and repository changes |
+
+| ChatGPT / OpenAI Codex | Implementing and running the offline detection-threshold sweep, generating its plots and documenting the results; integrating the existing Frame Analyser into the Windows recording flowgraph in GNU Radio Companion; correcting the channel-response display; validating frame counts and CSV rows on the three recordings; preparing reproduction instructions, commits and pull requests; drafting and publishing the approved Wiki updates |
 
 *This section will be updated whenever AI tools are used for further work.*
