@@ -522,7 +522,6 @@ As required by the course guidelines, we declare our use of AI tools.
 | Tool | How it was used |
 | --- | --- |
 | Claude Code (Claude Opus 5.5) | Reading and summarising the course files; identifying and installing the receiver's dependencies; diagnosing setup problems; generating the Pluto flowgraph (`wifi_rx_pluto.grc`); masking the published capture; running and analysing tests (Pluto throughput, real-time Wireshark, frame counts); writing and running the Frame Analyser prototype and the course-guide experiments, and analysing their results; drafting answers to the course guide; drafting and editing Wiki and README text; committing and pushing Wiki and repository changes |
-
 | ChatGPT / OpenAI Codex | Implementing and running the offline detection-threshold sweep, generating its plots and documenting the results; integrating the existing Frame Analyser into the Windows recording flowgraph in GNU Radio Companion; correcting the channel-response display; validating frame counts and CSV rows on the three recordings; preparing reproduction instructions, commits and pull requests; drafting and publishing the approved Wiki updates |
 
 *This section will be updated whenever AI tools are used for further work.*
