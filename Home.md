@@ -112,6 +112,8 @@ In the constellation, most points form two clusters around ±1, as expected for 
 
 **Limitation:** we measured a sustained rate of about 6.5 Msps from our Pluto over USB, against the 20 Msps a Wi-Fi channel needs. The console shows overflows, and frames that fall in the gaps between sample buffers are lost, so these counts are only part of the traffic on the channel.
 
+The Pluto flowgraph can be regenerated from the pinned upstream receiver with the [generation instructions](https://github.com/ninth-n/DigCom/blob/main/experiments/reproduce/README.md#generate-the-pluto-flowgraph).
+
 **Saved Wireshark capture:** [`captures/wifi-rx-pluto-2026-11-03-masked.pcapng`](https://github.com/ninth-n/DigCom/blob/main/captures/wifi-rx-pluto-2026-11-03-masked.pcapng) can be opened in Wireshark. It holds 1,853 frames over 75 seconds, captured live from the receiver through the pipe, then masked for publication. The tables below apply to both the original and the masked file.
 
 | Frame type | Count |
@@ -137,12 +139,15 @@ In the constellation, most points form two clusters around ±1, as expected for 
 Notes on reading this file:
 
 - **Channel:** Wireshark shows channel 178 for every frame because `gr-foo` hardcodes that value (`wireshark_connector_impl.cc`, line 126), so the file does not record the channel we tuned to.
+- **Masking script:** see the [capture masking instructions](https://github.com/ninth-n/DigCom/blob/main/experiments/reproduce/README.md#mask-a-capture) for the reconstructed workflow.
 - **Masking:** the capture was passive and included nearby devices and networks, so we masked it with a script before keeping it here. Addresses are replaced by consistent pseudonyms (`02:00:00:00:00:xx`), management frame bodies are removed (including network names), data payloads are zeroed, and capture metadata is replaced. Frame count, order, timing, types and data rates are unchanged.
 - **Why Wireshark flags frames:** Wireshark marks 198 frames (197 beacons and 1 action frame) as "Malformed Packet". This comes from our masking, not from the receiver: those frames normally carry fields in their bodies, which we removed. None were flagged in the original capture. Don't draw conclusions from the contents of masked frames.
 
 **Not done yet:** a gain experiment that measures SNR (see the gain section). These over-the-air results are from a single session.
 
 ### IEEE 802.11a Receiver — Offline Test with the Provided Recordings
+
+Rerun the frame counts and encoding summary using the [offline baseline instructions](https://github.com/ninth-n/DigCom/blob/main/experiments/reproduce/README.md#offline-results-and-pluto-model).
 
 The course provided three recordings of baseband samples from 802.11a signals on Moodle (credit: Valentino Gonçalves). Claude Code ran them through a copy of the receiver's chain with no radio, using threshold 0.56, window 48 and LS channel estimation. These counts are frames that passed the checksum, from one run of each recording:
 
@@ -155,6 +160,8 @@ The course provided three recordings of baseband samples from 802.11a signals on
 The recordings are too large for this repository, so they are not included. We do not know what equipment or location they came from, and they have no gaps from overflows, so these counts cannot be compared directly with our Pluto results.
 
 ### IEEE 802.11a Receiver — Threshold and Window Experiments
+
+Rerun both parameter sweeps using the [offline sweep instructions](https://github.com/ninth-n/DigCom/blob/main/experiments/reproduce/README.md#offline-results-and-pluto-model).
 
 Claude Code ran these on the provided recordings, so the input is identical each run. Counts are frames that passed the checksum, with LS channel estimation. Repeating the default settings gave identical counts. Gain cannot be tested on recordings.
 
@@ -204,9 +211,11 @@ At 0.80, Sync Short marked no candidate starts in any of the three recordings. I
 
 ![Normalized autocorrelation and detection thresholds on channel 100](images/threshold-autocorrelation-ch100.png)
 
-The script, reproduction instructions and full results are available in the [threshold experiments branch](https://github.com/ninth-n/DigCom/tree/feature/threshold-tests/experiments). We used OpenAI Codex to implement and run the offline sweep, generate the plots and help document the results.
+The script, reproduction instructions and full results are available in the [threshold experiment files on main](https://github.com/ninth-n/DigCom/tree/main/experiments). We used OpenAI Codex to implement and run the offline sweep, generate the plots and help document the results.
 
 ### Modelling the Pluto's Limit
+
+The [reconstructed model](https://github.com/ninth-n/DigCom/blob/main/experiments/reproduce/README.md#offline-results-and-pluto-model) uses three equally spaced start offsets. The original offsets were not recorded, so individual counts can differ from the table below.
 
 We measured about 6.5 Msps sustained from our Pluto, against the 20 Msps Wi-Fi needs. To estimate the effect, Claude Code cut the recordings the same way: keep one buffer, skip the samples that would pass during its transfer, and join the buffers. This is a **simple model, not a measurement on the radio**: it ignores the Pluto's real buffering, antennas and noise. Each figure is the mean of 3 runs with different start points, as a share of the frames decoded from the full recording:
 
