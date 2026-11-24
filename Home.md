@@ -445,6 +445,17 @@ The article limits the receiver to BPSK and QPSK because the old equalizer assum
 
 The SIGNAL field is always sent with BPSK at rate 1/2, so any receiver can decode it first: 24 bits with the rate (4), length in bytes (12), a parity bit and 6 tail bits. With the length and rate the receiver knows how many symbols follow, so the frame is delimited by the preamble and the length, and checked by its CRC.
 
+#### Week 7: Decoding the Payload
+
+Decode MAC collects all the frame's symbols (48 points each), turns the decisions into bits, deinterleaves, decodes the convolutional code (Viterbi), descrambles and checks the CRC. It works on whole OFDM symbols because interleaving is defined per symbol, and on whole frames because the decoder needs the full coded sequence. The code makes hard decisions; the article mentions soft bits.
+
+- **Deinterleaving** undoes the transmitter's spreading of neighbouring bits across distant subcarriers, so a fade on a few subcarriers (we measured dips of up to 21 dB on channel 100) causes scattered errors that the decoder can correct.
+- **Scrambling** with a 7-bit shift register avoids long runs of identical bits. The receiver recovers the scrambler's initial state because the first 7 bits of the SERVICE field are always zero before scrambling: the received bits are the scrambler's state.
+
+#### Week 8: Decoding and a Real Access Point
+
+The Viterbi decoder handles the standard's convolutional code (constraint length 7); rates 2/3 and 3/4 are made by deleting bits, which the decoder reinserts as unknown before decoding. We decoded real access points over the air on 03/11, including beacons, and streamed the frames into Wireshark in real time (see [the over-the-air section](#ieee-80211a-receiver--first-over-the-air-results)).
+
 ---
 
 ## Next Steps
@@ -519,6 +530,18 @@ The SIGNAL field is always sent with BPSK at rate 1/2, so any receiver can decod
 - Found that the article's limitation on close frames was fixed in Sync Short and now comes from Sync Long, and that a search length above about 417 samples can stop the receiver.
 
 **Next milestone:** connect the Frame Analyser in our receiver flowgraph, compare its live counts with Wireshark, and work through weeks 7 and 8 of the guide.
+
+### Week of 23/11/2026
+
+**Current status:** we answered the course guide's questions for all eight weeks, and the earlier scripts and the Frame Analyser's Windows integration are on `main`.
+
+**Done so far:**
+
+- Added weeks 7 and 8 of the guide: decoding the payload (deinterleaving, scrambling, Viterbi decoding).
+- Merged the threshold tests and the Frame Analyser's integration in GNU Radio Companion on Windows (pull requests #2 and #3), and closed [issue #1](https://github.com/ninth-n/DigCom/issues/1) by adding the earlier receiver scripts to `main`.
+- Prepared a flowgraph to compare the Frame Analyser's live counts on the Pluto with Wireshark (branch `codex/pluto-live-validation`, not merged yet).
+
+**Next milestone:** fix and merge the live Frame Analyser flowgraph, publish its comparison with Wireshark, and prepare the demonstration.
 
 *This section will be updated as the project progresses.*
 
