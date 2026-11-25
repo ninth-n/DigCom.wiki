@@ -363,7 +363,7 @@ The DC subcarrier is unused because receivers have a DC offset; the edge subcarr
 
 **Tags:** Sync Short tags each detected frame (`wifi_start`, with the coarse frequency offset), Sync Long tags the first sample of the aligned frame, and the equalizer tags the decoded SIGNAL contents (length, encoding) plus SNR and channel estimate, which Decode MAC passes on as the frame's metadata.
 
-**Figure 2 with different window sizes:** the autocorrelation is averaged over Nwin samples, but the power over Nwin + 16, so the plateau can only reach Nwin/(Nwin+16). With Nwin = 16 it stays below the 0.56 threshold, which is why windows of 8 and 16 decoded nothing.
+**Figure 2 with different window sizes:** the autocorrelation is averaged over Nwin samples, but the power over Nwin + 16, so the plateau can only reach Nwin/(Nwin+16). With Nwin = 16 it stays below the 0.56 threshold, which is why windows of 8 and 16 decoded nothing. The 0.56 is the receiver's default (`wifi_rx.grc`, set by its author in 2015), not a value we chose; the article's figure uses 0.8. With Nwin = 48 it sits well below the 0.73 plateau, and the threshold sweep above shows 0.4–0.7 all decode well.
 
 ![Autocorrelation coefficient of one frame for four window sizes](images/guide-fig2-nwin.png)
 
