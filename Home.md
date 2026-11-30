@@ -456,6 +456,39 @@ Decode MAC collects all the frame's symbols (48 points each), turns the decision
 
 The Viterbi decoder handles the standard's convolutional code (constraint length 7); rates 2/3 and 3/4 are made by deleting bits, which the decoder reinserts as unknown before decoding. We decoded real access points over the air on 03/11, including beacons, and streamed the frames into Wireshark in real time (see [the over-the-air section](#ieee-80211a-receiver--first-over-the-air-results)).
 
+### Why the Key Values Are What They Are
+
+Some values are fixed by the 802.11a standard, some were chosen by the receiver's author, and some by us. The author's commits rarely give a reason, so where we explain a value ourselves we say so, and point to the experiment that tests it.
+
+**Fixed by the standard (20 MHz channel):**
+
+| Value | Why |
+| --- | --- |
+| Sample rate 20 Msps | One sample per 50 ns covers the 20 MHz channel. The receiver's example defaults to 10 Msps, which is for 802.11p (car-to-car), so we changed it. |
+| FFT of 64, cyclic prefix of 16 | 64 subcarriers 312.5 kHz apart fill 20 MHz; the 16-sample (0.8 µs) prefix absorbs echoes. An OFDM symbol is therefore 80 samples (4 µs). |
+| Delay of 16 in frame detection | The short training symbol repeats every 16 samples (0.8 µs), ten times (160 samples). Comparing the signal with itself 16 samples earlier gives a high autocorrelation only during this part of the preamble. |
+
+**Chosen by the receiver's author:**
+
+| Value | Where it comes from | Why it works (our explanation) |
+| --- | --- | --- |
+| Threshold 0.56 | `wifi_rx.grc`, set in 2015 ("set sensitivity to 0.56"). Before that the flowgraphs used 0.60, and one wrote it as `0.85 * 0.75`. | The detection metric can only reach Nwin/(Nwin+16) = 0.75 at window 48 (we measured 0.73). The old `0.85 * 0.75` shows the author choosing a fraction of that plateau, and 0.56 is 0.75 × 0.75, though the commit doesn't say so. It sits well below the plateau, so real preambles cross it even when the signal is noisy, and well above noise. Our threshold sweep shows 0.4 to 0.6 give almost the same counts, 0.2 lets noise through (60 valid frames instead of 648 on channel 36), and 0.8 is above the plateau, so nothing is detected. |
+| Window Nwin 48 | In the code since the first version (2013), no reason given. | 48 samples is three short training symbols. A larger window raises the plateau (Nwin/(Nwin+16)) and averages out more noise, but the plateau is only reached while the whole window, Nwin + 16 samples, is inside the 160-sample short preamble: about 100 samples at 48. Windows of 8 and 16 decoded nothing because their plateau (at most 0.33 and 0.50) never reaches 0.56. |
+| Power window Nwin + 16 | Moving average of length `window_size + 16` in `wifi_rx.grc`. | The autocorrelation multiplies each sample with the one 16 earlier, so over Nwin products it touches Nwin + 16 samples; the power is averaged over all of them. This is why the plateau is below 1, and it differs from equation 2 in the article. |
+| Plateau of 3 samples | `min_plateau` = 2 (the third sample above the threshold starts a frame). | A single sample above the threshold can be noise; requiring three in a row ignores short spikes. |
+| sync_length 320 | In the code since the first version (2013). | 320 samples is the whole preamble (short and long training). We found the long training peaks 150 to 220 samples after the frame start, so the search must be at least that long: 240 to 320 decode best. Above about 417 the receiver stops completely (see week 3). |
+| Delay before Sync Long = sync_length | `wifi_rx.grc` uses the same variable for both. | Sync Long searches `sync_length` samples ahead, then needs those same samples again to cut out the symbols. Being off by even one sample costs up to 19% of frames on channel 100 (see week 3). |
+| `MIN_GAP` 480 samples | `sync_short.cc`, added in 2015 when Sync Short learned to detect a new frame while still passing on the previous one (first 800, now 480). | A new detection within 480 samples (24 µs) of the last is ignored, so the same preamble cannot start a frame twice. The cost is that a strong narrowband signal, which keeps the metric high, blocks real frames (see week 2), and it limits sync_length to about 417. |
+| `MAX_SAMPLES` 540 × 80 | `sync_short.cc`, since the first version. | 540 OFDM symbols (2.16 ms). At the slowest rate (6 Mbps, 24 data bits per symbol) that is enough for a frame of about 1,600 bytes, above the usual 1,500-byte maximum. Longer frames are cut off. |
+| LS equalizer | Default of the equalizer chooser in `wifi_rx.grc`. | The simplest of the four: it estimates each subcarrier from the long training symbols. It also decodes 16-QAM frames in the recordings. We have not compared the four. |
+
+**Chosen by us (Pluto):**
+
+| Value | Why |
+| --- | --- |
+| Gain 50 dB | Picked on 03/11 for the first over-the-air test, before the gain experiment. The experiment later showed 40 to 60 dB all work (medians 989 to 2,092 frames), with the most at 60; below 30 dB almost nothing decodes, and 70 dB gives fewer again. |
+| Buffer 524,288 samples | The Pluto delivers only about 6.5 of the 20 Msps needed, so samples are lost between buffers. A larger buffer gives longer unbroken stretches, but our model shows about 32% of frames survive at any buffer size, and the live tests showed no clear difference. |
+
 ---
 
 ## Next Steps
