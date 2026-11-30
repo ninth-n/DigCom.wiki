@@ -290,7 +290,7 @@ We will test it by checking that its frame counts match Parse MAC and Wireshark,
 
 ### Frame Analyser: First Version
 
-**Status: first version built and tested on the recordings and live on the Pluto. Now also integrated and validated in the Windows recording flowgraph in GNU Radio Companion (see below). Its live counts have not yet been compared with Wireshark.**
+**Status: first version built and tested on the recordings and live on the Pluto. Now also integrated and validated in the Windows recording flowgraph in GNU Radio Companion (see below). Its live counts match Wireshark (see [the live comparison](#frame-analyser-live-comparison-with-wireshark)).**
 
 The block is a Python block (`blocks/frame_analyser.py` with its GNU Radio Companion definition). It connects to Decode MAC's output like Parse MAC, reads only the metadata of each frame (never addresses or payloads), prints SNR statistics per encoding, writes one CSV row per frame and outputs the channel response for a live plot.
 
@@ -341,6 +341,40 @@ All three recordings reproduced the reference counts. The generated Qt flowgraph
 The tests used 20 MS/s, detection threshold 0.56, correlation window 48, Sync Long length 320 and LS equalization. Recording and CSV paths can be configured without editing the flowgraph. This validation covers the recording flowgraph on Windows.
 
 The integration is available on `main` through [PR #3](https://github.com/ninth-n/DigCom/pull/3). Reproduction instructions are in [WINDOWS.md](https://github.com/ninth-n/DigCom/blob/main/experiments/frame_analyser/WINDOWS.md), including the PowerShell launcher and automated validation command.
+
+---
+
+### Frame Analyser: Live Comparison with Wireshark
+
+**Question:** on the Pluto, does the Frame Analyser see exactly the frames that Wireshark receives? Both are fed by Decode MAC, so they should, but live data is the real test.
+
+**Method:** `wifi_rx_pluto_analyser.grc` sends Decode MAC's output to the Frame Analyser (CSV, one row per frame) and to a Wireshark capture file at the same time. For each run we compared the number of packets in the capture with the number of CSV rows, and then each frame's length, in order. Gain 50 dB, 20 MS/s, 30 seconds per run (Claude Code ran the tests).
+
+**Check on lengths:** a frame in the capture is always 13 bytes longer than in the CSV, because the capture adds a 17-byte radio header and leaves out the 4-byte checksum (FCS) that the Frame Analyser counts. With that constant offset, every frame matched.
+
+| Date | Flowgraph | Channel | Wireshark packets | CSV rows | Lengths match, in order |
+| --- | --- | --- | ---: | ---: | --- |
+| 24/11 | branch version, fixed locally | 100 | 14,524 | 14,524 | all |
+| 24/11 | branch version, fixed locally | 100 | 10,301 | 10,301 | all |
+| 24/11 | branch version, fixed locally | 100 | 9,047 | 9,047 | all |
+| 24/11 | branch version, fixed locally | 36 | 2,012 | 2,012 | all |
+| 24/11 | branch version, fixed locally | 36 | 1,542 | 1,542 | all |
+| 24/11 | branch version, fixed locally | 6 | 826 | 826 | all |
+| 24/11 | branch version, fixed locally | 11 | 515 | 515 | all |
+| 30/11 | `main`, unchanged | 100 | 142 | 142 | all |
+| 30/11 | `main`, unchanged | 100 | 218 | 218 | all |
+| 30/11 | `main`, unchanged | 100 | 248 | 248 | all |
+| 30/11 | `main`, unchanged | 100 | 170 | 170 | all |
+| 30/11 | 24/11 version (control) | 100 | 207 | 207 | all |
+
+**Result:** in all 12 runs, on four channels in both bands, the Frame Analyser recorded exactly the frames Wireshark received, with the same lengths in the same order.
+
+**Notes:**
+
+- On 24/11 the flowgraph was still on its branch and crashed at startup, so we ran a copy with the startup fix applied; the same fix is now on `main`. On 30/11 we ran the version on `main` without changes, only passing the Pluto's address (`--pluto-uri ip:192.168.2.1`) because `pluto.local` did not resolve on that computer.
+- The counts on channel 100 were much lower on 30/11. The control run with the 24/11 version got the same low count, so the channel was quieter, not the flowgraph losing frames. Live traffic changes from minute to minute (see the gain experiment), so counts from different runs should not be compared with each other.
+- These counts are the frames our receiver decoded, not all frames on the air: the Pluto delivers only about a third of the samples (see [Modelling the Pluto's Limit](#modelling-the-plutos-limit)).
+- The captures are not published, because they contain the addresses of nearby devices.
 
 ---
 
@@ -579,15 +613,15 @@ Some values are fixed by the 802.11a standard, some were chosen by the receiver'
 
 ### Week of 30/11/2026
 
-**Current status:** the Wiki now explains where the receiver's key values come from. This is the last week before the repository closes on 04/12.
+**Current status:** the Wiki now explains where the receiver's key values come from, and the Frame Analyser matches Wireshark live on the Pluto. This is the last week before the repository closes on 04/12.
 
 **Done so far:**
 
 - Added [Why the Key Values Are What They Are](#why-the-key-values-are-what-they-are): which values the standard fixes, which the receiver's author chose (with the history of the 0.56 threshold), and which we chose, each linked to the experiment that tests it.
+- Compared the Frame Analyser with Wireshark live on the Pluto, including the flowgraph on `main`: in all 12 runs both recorded the same frames, with the same lengths in the same order. See [the live comparison](#frame-analyser-live-comparison-with-wireshark).
 
 **Planned work:**
 
-- Publish the live comparison of the Frame Analyser with Wireshark.
 - Add the flowchart of the receiver, with the values we can change and their measured effects.
 - Update the Next Steps checklist and the AI Usage section.
 
