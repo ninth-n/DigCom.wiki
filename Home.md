@@ -567,12 +567,21 @@ Some values are fixed by the 802.11a standard, some were chosen by the receiver'
 
 ## Next Steps
 
-- [ ] Review the main project requirements.
-- [ ] Define the initial architecture.
-- [ ] Divide tasks between group members.
-- [ ] Explore the reference implementation.
+- [x] Review the main project requirements, the grading criteria and the reference article (03/11/2026).
+- [x] Explore the reference implementation: install `gr-ieee802-11` and run its loopback example (03/11/2026).
+- [x] Define the initial architecture: the `gr-ieee802-11` receiver chain adapted to the Pluto (03/11/2026), with the Frame Analyser fed by Decode MAC (10/11/2026).
+- [x] Divide tasks between group members: Linux, the Pluto and the course guide on one side; Windows and Companion integration on the other.
 - [x] Choose a starting point for the receiver: `gr-ieee802-11` (10/11/2026).
-- [ ] Start implementing and testing the next components.
+- [x] Decode frames over the air and stream them into Wireshark in real time (03/11/2026).
+- [x] Decode the course recordings (04/11/2026).
+- [x] Vary the threshold and the window on the recordings (04/11 and 07/11/2026).
+- [x] Vary the gain on the Pluto, with repeats (10/11/2026).
+- [x] Build the new block, the Frame Analyser, and check it against the receiver's counts (17/11/2026).
+- [x] Integrate the Frame Analyser in GNU Radio Companion on Windows (18/11/2026).
+- [x] Work through the course guide, weeks 1 to 8 (17/11 and 24/11/2026).
+- [x] Compare the Frame Analyser with Wireshark live on the Pluto (24/11 and 30/11/2026).
+- [x] Explain the receiver's key values and draw the flowchart of what we can change (30/11/2026).
+- [ ] Prepare the demonstration (07/12 to 09/12/2026).
 
 ---
 
@@ -660,10 +669,11 @@ Some values are fixed by the 802.11a standard, some were chosen by the receiver'
 - Added [Why the Key Values Are What They Are](#why-the-key-values-are-what-they-are): which values the standard fixes, which the receiver's author chose (with the history of the 0.56 threshold), and which we chose, each linked to the experiment that tests it.
 - Added [a flowchart of the receiver](#receiver-flowchart-what-we-can-change), showing which values we can change and what we measured when we changed them.
 - Compared the Frame Analyser with Wireshark live on the Pluto, including the flowgraph on `main`: in all 12 runs both recorded the same frames, with the same lengths in the same order. See [the live comparison](#frame-analyser-live-comparison-with-wireshark).
+- Brought the Next Steps checklist up to date.
 
 **Planned work:**
 
-- Update the Next Steps checklist and the AI Usage section.
+- Check the AI Usage section.
 
 **Next milestone:** demonstration (07/12 to 09/12).
 
