@@ -572,9 +572,26 @@ Some values are fixed by the 802.11a standard, some were chosen by the receiver'
 
 - Added weeks 7 and 8 of the guide: decoding the payload (deinterleaving, scrambling, Viterbi decoding).
 - Merged the threshold tests and the Frame Analyser's integration in GNU Radio Companion on Windows (pull requests #2 and #3), and closed [issue #1](https://github.com/ninth-n/DigCom/issues/1) by adding the earlier receiver scripts to `main`.
-- Prepared a flowgraph to compare the Frame Analyser's live counts on the Pluto with Wireshark (branch `codex/pluto-live-validation`, not merged yet).
+- Prepared a flowgraph to compare the Frame Analyser's live counts on the Pluto with Wireshark (`wifi_rx_pluto_analyser.grc`), and fixed its startup crash: its two file-path settings shared the same command-line option. It is on `main`.
+- Confirmed with the lecturers that the course recordings are the files the receiver must work with, and that a flowchart is expected at the demonstration, showing which values we can change and what happens.
 
-**Next milestone:** fix and merge the live Frame Analyser flowgraph, publish its comparison with Wireshark, and prepare the demonstration.
+**Next milestone:** publish the Frame Analyser's comparison with Wireshark, and prepare the demonstration.
+
+### Week of 30/11/2026
+
+**Current status:** the Wiki now explains where the receiver's key values come from. This is the last week before the repository closes on 04/12.
+
+**Done so far:**
+
+- Added [Why the Key Values Are What They Are](#why-the-key-values-are-what-they-are): which values the standard fixes, which the receiver's author chose (with the history of the 0.56 threshold), and which we chose, each linked to the experiment that tests it.
+
+**Planned work:**
+
+- Publish the live comparison of the Frame Analyser with Wireshark.
+- Add the flowchart of the receiver, with the values we can change and their measured effects.
+- Update the Next Steps checklist and the AI Usage section.
+
+**Next milestone:** demonstration (07/12 to 09/12).
 
 *This section will be updated as the project progresses.*
 
