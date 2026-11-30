@@ -490,6 +490,46 @@ Decode MAC collects all the frame's symbols (48 points each), turns the decision
 
 The Viterbi decoder handles the standard's convolutional code (constraint length 7); rates 2/3 and 3/4 are made by deleting bits, which the decoder reinserts as unknown before decoding. We decoded real access points over the air on 03/11, including beacons, and streamed the frames into Wireshark in real time (see [the over-the-air section](#ieee-80211a-receiver--first-over-the-air-results)).
 
+### Receiver Flowchart: What We Can Change
+
+The receiver's blocks, from the radio to Wireshark and the Frame Analyser. The rounded boxes are the values we can change, pointing at the block they affect. The table below gives each value's default and what we measured when we changed it; the next section explains why the defaults are what they are.
+
+```mermaid
+flowchart TD
+    SRC["Input: Pluto live, or a recording at 20 MS/s"]
+    DET["Frame detection: autocorrelation with lag 16, divided by power"]
+    SS["OFDM Sync Short: coarse frequency offset, marks the frame start"]
+    SL["OFDM Sync Long: fine frequency offset, symbol alignment"]
+    FFT["Stream to Vector and FFT of 64"]
+    EQ["OFDM Equalize Symbols: channel estimate and pilots"]
+    SIG["OFDM Decode Signal: rate and length"]
+    MAC["OFDM Decode MAC: demodulate, deinterleave, Viterbi, descramble, CRC"]
+    WS["Wireshark, in real time"]
+    FA["Frame Analyser, our block: statistics, CSV, channel response"]
+
+    SRC --> DET --> SS --> SL --> FFT --> EQ --> SIG --> MAC
+    MAC --> WS
+    MAC --> FA
+
+    P1(["Gain"]) -.-> SRC
+    P2(["Buffer size"]) -.-> SRC
+    P3(["Window Nwin"]) -.-> DET
+    P4(["Threshold"]) -.-> SS
+    P5(["sync_length and delay"]) -.-> SL
+    P6(["Equalizer"]) -.-> EQ
+```
+
+| Value | Default | What happens when we change it |
+| --- | --- | --- |
+| **Gain** (Pluto) | 50 dB | 0 to 20 dB: almost nothing decodes (medians of 1 to 10 frames). 30 to 60 dB: more frames, the most at 60 (median 2,092). 70 dB: fewer again (1,039). Live traffic is bursty, so we used three shuffled repeats. See [the gain experiment](#gain-experiment-on-the-pluto). |
+| **Buffer size** (Pluto) | 524,288 | Little effect: the Pluto delivers about 6.5 of the 20 MS/s needed, so about 32% of frames survive at any buffer size. See [the Pluto's limit](#modelling-the-plutos-limit). |
+| **Window Nwin** | 48 | The plateau can only reach Nwin/(Nwin+16). With 8 or 16 it stays below the threshold: **zero frames**. 32 to 96 work. See [the window experiments](#ieee-80211a-receiver--threshold-and-window-experiments). |
+| **Threshold** | 0.56 | 0.4 to 0.6: about the same count (channel 36: 638 to 648). 0.7: still fine on channels 36 and 100, but channel 6 drops from 172 to 132. 0.2: noise triggers, valid frames fall to 60 on channel 36. 0.8: above the 0.75 plateau, **zero frames**. See [the threshold experiments](#ieee-80211a-receiver--threshold-and-window-experiments). |
+| **sync_length** (delay changed with it) | 320 | Below 224: the long training peaks are missed (1 to 11 frames). 240 to 320: best (411 to 414 on channel 100). 400 to 416: a frame followed closely by another is lost. 432 and above: **the receiver stops**. See [week 3](#week-3-ofdm-sync-long-and-frequency-offset). |
+| **Delay different from sync_length** | 320 | 20 samples shorter: zero frames. 20 longer: one frame. Even one sample off costs up to 19%. See [week 3](#week-3-ofdm-sync-long-and-frequency-offset). |
+| **Equalizer** | LS | The code has four (LS, LMS, linear comb, STA). With LS, 16-QAM frames decode too, unlike the article's BPSK/QPSK-only limit. We have not compared the four. See [week 6](#week-6-equalizer-and-signal-field). |
+| *Conditions outside the receiver* | | A frequency offset above ±625 kHz: zero frames. A narrowband tone 10 dB over the noise at +9 MHz: zero frames on channel 100. See [week 2](#week-2-ofdm-sync-short). |
+
 ### Why the Key Values Are What They Are
 
 Some values are fixed by the 802.11a standard, some were chosen by the receiver's author, and some by us. The author's commits rarely give a reason, so where we explain a value ourselves we say so, and point to the experiment that tests it.
@@ -618,11 +658,11 @@ Some values are fixed by the 802.11a standard, some were chosen by the receiver'
 **Done so far:**
 
 - Added [Why the Key Values Are What They Are](#why-the-key-values-are-what-they-are): which values the standard fixes, which the receiver's author chose (with the history of the 0.56 threshold), and which we chose, each linked to the experiment that tests it.
+- Added [a flowchart of the receiver](#receiver-flowchart-what-we-can-change), showing which values we can change and what we measured when we changed them.
 - Compared the Frame Analyser with Wireshark live on the Pluto, including the flowgraph on `main`: in all 12 runs both recorded the same frames, with the same lengths in the same order. See [the live comparison](#frame-analyser-live-comparison-with-wireshark).
 
 **Planned work:**
 
-- Add the flowchart of the receiver, with the values we can change and their measured effects.
 - Update the Next Steps checklist and the AI Usage section.
 
 **Next milestone:** demonstration (07/12 to 09/12).
