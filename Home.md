@@ -670,10 +670,11 @@ Some values are fixed by the 802.11a standard, some were chosen by the receiver'
 - Added [a flowchart of the receiver](#receiver-flowchart-what-we-can-change), showing which values we can change and what we measured when we changed them.
 - Compared the Frame Analyser with Wireshark live on the Pluto, including the flowgraph on `main`: in all 12 runs both recorded the same frames, with the same lengths in the same order. See [the live comparison](#frame-analyser-live-comparison-with-wireshark).
 - Brought the Next Steps checklist up to date.
+- Checked and updated the [AI Usage](#ai-usage) section: both tools' entries now cover all the work so far (02/12/2026).
 
 **Planned work:**
 
-- Check the AI Usage section.
+- Prepare the demonstration.
 
 **Next milestone:** demonstration (07/12 to 09/12).
 
