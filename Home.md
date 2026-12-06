@@ -672,7 +672,7 @@ Some values are fixed by the 802.11a standard, some were chosen by the receiver'
 - Brought the Next Steps checklist up to date.
 - Checked and updated the [AI Usage](#ai-usage) section: both tools' entries now cover all the work so far (02/12/2026).
 - Prepared the demonstration (06/12/2026).
-- Added a demo helper, `demo.py`, for Linux and Windows: it checks the setup, opens the recording and live receivers in GNU Radio Companion so values can be changed during the demonstration, shows the live frames in Wireshark in real time, and reruns the threshold, window and Sync Long comparisons on a recording. Tested on Linux, including live on the Pluto; the Windows test is pending (06/12/2026).
+- Added a demo helper, `demo.py`, for Linux and Windows: it checks the setup, opens the recording and live receivers in GNU Radio Companion so values can be changed during the demonstration, shows the live frames in Wireshark in real time, and reruns the threshold, window and Sync Long comparisons on a recording. Tested on Linux, including live on the Pluto, and on Windows by Inês (06/12/2026).
 - Brought the repository's README up to date with all the files now on `main` (06/12/2026).
 
 **Next milestone:** demonstration (07/12 to 09/12).
