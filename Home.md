@@ -662,7 +662,7 @@ Some values are fixed by the 802.11a standard, some were chosen by the receiver'
 
 ### Week of 30/11/2026
 
-**Current status:** the Wiki now explains where the receiver's key values come from, and the Frame Analyser matches Wireshark live on the Pluto. This is the last week before the repository closes on 04/12.
+**Current status:** the Wiki now explains where the receiver's key values come from, and the Frame Analyser matches Wireshark live on the Pluto. This is the last week before the repository closes on 06/12 (moved from 04/12).
 
 **Done so far:**
 
@@ -671,6 +671,8 @@ Some values are fixed by the 802.11a standard, some were chosen by the receiver'
 - Compared the Frame Analyser with Wireshark live on the Pluto, including the flowgraph on `main`: in all 12 runs both recorded the same frames, with the same lengths in the same order. See [the live comparison](#frame-analyser-live-comparison-with-wireshark).
 - Brought the Next Steps checklist up to date.
 - Checked and updated the [AI Usage](#ai-usage) section: both tools' entries now cover all the work so far (02/12/2026).
+- Added a demo helper, `demo.py`, for Linux and Windows: it checks the setup, opens the recording and live receivers in GNU Radio Companion so values can be changed during the demonstration, shows the live frames in Wireshark in real time, and reruns the threshold, window and Sync Long comparisons on a recording. Tested on Linux, including live on the Pluto; the Windows test is pending (06/12/2026).
+- Brought the repository's README up to date with all the files now on `main` (06/12/2026).
 
 **Planned work:**
 
@@ -688,7 +690,7 @@ As required by the course guidelines, we declare our use of AI tools.
 
 | Tool | How it was used |
 | --- | --- |
-| Claude Code (Claude Opus 5.5) | Reading and summarising the course files; identifying and installing the receiver's dependencies; diagnosing setup problems; generating the Pluto flowgraph (`wifi_rx_pluto.grc`); masking the published capture; running and analysing tests (Pluto throughput, real-time Wireshark, frame counts, live Frame Analyser output compared with Wireshark); writing and running the Frame Analyser prototype and the course-guide experiments, and analysing their results; drafting answers to the course guide; tracing the origin of the receiver's key values in the `gr-ieee802-11` history; drafting the receiver flowchart; reviewing and re-running the teammate's pull requests and drafting review comments; drafting and editing Wiki and README text; committing and pushing Wiki and repository changes, and posting PR comments and approvals at Nuno's request |
+| Claude Code (Claude Opus 5.5) | Reading and summarising the course files; identifying and installing the receiver's dependencies; diagnosing setup problems; generating the Pluto flowgraph (`wifi_rx_pluto.grc`); masking the published capture; running and analysing tests (Pluto throughput, real-time Wireshark, frame counts, live Frame Analyser output compared with Wireshark); writing and running the Frame Analyser prototype and the course-guide experiments, and analysing their results; drafting answers to the course guide; tracing the origin of the receiver's key values in the `gr-ieee802-11` history; drafting the receiver flowchart; planning the demonstration and writing and testing the demo helper (`demo.py`); reviewing and re-running the teammate's pull requests and drafting review comments; drafting messages to the teammate; drafting and editing Wiki and README text; committing and pushing Wiki and repository changes, and posting PR comments and approvals at Nuno's request |
 | ChatGPT / OpenAI Codex | Implementing and running the offline detection-threshold sweep, generating the BPSK constellation and autocorrelation plots, and documenting the results; integrating the Frame Analyser into the Windows recording flowgraph, correcting the channel-response display, and checking the frame counts and CSV output on all three course recordings; reconstructing the scripts for the earlier receiver experiments and writing reproduction instructions; preparing the live Pluto flowgraph, fixing its startup and output path settings, and verifying CSV and PCAP output on Windows with a simulated Pluto; assisting with repository changes and publishing approved Wiki updates. |
 
 *This section will be updated whenever AI tools are used for further work.*
