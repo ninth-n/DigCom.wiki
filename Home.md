@@ -581,7 +581,8 @@ Some values are fixed by the 802.11a standard, some were chosen by the receiver'
 - [x] Work through the course guide, weeks 1 to 8 (17/11 and 24/11/2026).
 - [x] Compare the Frame Analyser with Wireshark live on the Pluto (24/11 and 30/11/2026).
 - [x] Explain the receiver's key values and draw the flowchart of what we can change (30/11/2026).
-- [ ] Prepare the demonstration (07/12 to 09/12/2026).
+- [x] Prepare the demonstration (06/12/2026).
+- [ ] Give the demonstration (07/12 to 09/12/2026).
 
 ---
 
