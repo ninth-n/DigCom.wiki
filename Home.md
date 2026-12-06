@@ -79,7 +79,7 @@ The main objective is to explore the receiver architecture and understand the di
 - Investigate autocorrelation, window size and detection thresholds.
 - Perform experiments and document the results.
 
-The first implementation and testing results will be added as the project progresses.
+Our implementation and test results follow below.
 
 ### IEEE 802.11a Receiver — First Over-the-Air Results
 
@@ -671,12 +671,9 @@ Some values are fixed by the 802.11a standard, some were chosen by the receiver'
 - Compared the Frame Analyser with Wireshark live on the Pluto, including the flowgraph on `main`: in all 12 runs both recorded the same frames, with the same lengths in the same order. See [the live comparison](#frame-analyser-live-comparison-with-wireshark).
 - Brought the Next Steps checklist up to date.
 - Checked and updated the [AI Usage](#ai-usage) section: both tools' entries now cover all the work so far (02/12/2026).
+- Prepared the demonstration (06/12/2026).
 - Added a demo helper, `demo.py`, for Linux and Windows: it checks the setup, opens the recording and live receivers in GNU Radio Companion so values can be changed during the demonstration, shows the live frames in Wireshark in real time, and reruns the threshold, window and Sync Long comparisons on a recording. Tested on Linux, including live on the Pluto; the Windows test is pending (06/12/2026).
 - Brought the repository's README up to date with all the files now on `main` (06/12/2026).
-
-**Planned work:**
-
-- Prepare the demonstration.
 
 **Next milestone:** demonstration (07/12 to 09/12).
 
